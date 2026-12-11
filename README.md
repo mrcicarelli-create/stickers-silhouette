@@ -6,6 +6,7 @@ App web para armar una hoja A4 de stickers para imprimir y cortar con un plotter
 
 ## Qué hace
 - Acepta PNG, JPG, WEBP, SVG o PDF (primera página).
+- Hojas surtidas: cargá varias imágenes y elegí cuántas querés de cada una (vacío = completar la hoja).
 - Formas: redonda, cuadrada, rectangular (con puntas rectas o redondeadas) o siguiendo el contorno de la imagen (con 1 mm de sangrado).
 - Nunca deforma la imagen; con una sola medida alcanza (por defecto 4 cm).
 - Acomoda la mayor cantidad posible de stickers con 2,5 mm de separación (prueba grilla recta, panal y stickers alternados dados vuelta).
