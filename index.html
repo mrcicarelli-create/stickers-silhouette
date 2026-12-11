@@ -277,20 +277,21 @@ async function analyze(tol){
   const s=src.vector?1100/Math.max(src.w,src.h):Math.min(1,1100/Math.max(src.w,src.h));
   const aw=Math.max(1,Math.round(src.w*s)),ah=Math.max(1,Math.round(src.h*s));
   const c=await src.render(0,0,src.w,src.h,aw,ah),d=ctx(c).getImageData(0,0,aw,ah).data,bg=bgFlood(d,aw,ah,tol);
-  {const M=new Uint8Array(aw*ah);for(let i=0;i<aw*ah;i++)M[i]=bg[i]?0:1;const {L,sizes}=labels(M,aw,ah);if(sizes.length>1){const lim=Math.max(3,0.002*Math.max(...sizes.slice(1)));for(let i=0;i<aw*ah;i++)if(M[i]&&sizes[L[i]]<lim)bg[i]=1}}
-  if(src.kind==='raster'&&s===1){// apertura de 1 px: saca el halo de ruido de JPG chicos antes de medir
+  {const M=new Uint8Array(aw*ah);for(let i=0;i<aw*ah;i++)M[i]=bg[i]?0:1;const {L,sizes}=labels(M,aw,ah);if(sizes.length>1){const lim=src.vector?1:Math.max(3,aw*ah*1e-5);for(let i=0;i<aw*ah;i++)if(M[i]&&sizes[L[i]]<lim)bg[i]=1}}
+  const bgO=bg.slice();
+  if(src.kind==='raster'&&s===1){// apertura de 1 px: saca el halo de ruido de JPG chicos antes de medir el radio
     const M=new Uint8Array(aw*ah);for(let i=0;i<aw*ah;i++)M[i]=bg[i]?0:1;const E=new Uint8Array(aw*ah);
     for(let y=1;y<ah-1;y++)for(let x=1;x<aw-1;x++){const i=y*aw+x;E[i]=M[i]&M[i-1]&M[i+1]&M[i-aw]&M[i+aw]}
-    for(let y=0;y<ah;y++)for(let x=0;x<aw;x++){const i=y*aw+x;const o=E[i]|(x>0&&E[i-1])|(x<aw-1&&E[i+1])|(y>0&&E[i-aw])|(y<ah-1&&E[i+aw]);if(!o)bg[i]=1}}
+    for(let y=0;y<ah;y++)for(let x=0;x<aw;x++){const i=y*aw+x;const o=E[i]|(x>0&&E[i-1])|(x<aw-1&&E[i+1])|(y>0&&E[i-aw])|(y<ah-1&&E[i+aw]);if(!o)bgO[i]=1}}
   const rc=new Int32Array(ah),cc=new Int32Array(aw);let n=0;
   for(let y=0;y<ah;y++)for(let x=0;x<aw;x++)if(!bg[y*aw+x]){rc[y]++;cc[x]++;n++}
   if(n<20)throw new Error('No encontré nada distinto del fondo blanco en la imagen.');
-  const tr=Math.max(1,Math.floor(aw*0.002)),tc=Math.max(1,Math.floor(ah*0.002));
+  const tr=1,tc=1;
   let y0=0,y1=ah,x0=0,x1=aw;while(y0<ah&&rc[y0]<tr)y0++;while(y1>y0&&rc[y1-1]<tr)y1--;while(x0<aw&&cc[x0]<tc)x0++;while(x1>x0&&cc[x1-1]<tc)x1--;
   if(x1-x0<2||y1-y0<2)throw new Error('La imagen es demasiado chica.');
   x0=Math.max(0,x0-1);y0=Math.max(0,y0-1);x1=Math.min(aw,x1+1);y1=Math.min(ah,y1+1);
   const bw=x1-x0,bh=y1-y0,cx=(x0+x1)/2,cy=(y0+y1)/2;let r2=0;
-  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(!bg[y*aw+x]){const dx=Math.abs(x+0.5-cx)+0.5,dy=Math.abs(y+0.5-cy)+0.5;r2=Math.max(r2,dx*dx+dy*dy)}
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(!bgO[y*aw+x]){const dx=Math.abs(x+0.5-cx)+0.5,dy=Math.abs(y+0.5-cy)+0.5;r2=Math.max(r2,dx*dx+dy*dy)}
   const ink=(x,y)=>{x=Math.floor(x);y=Math.floor(y);if(x<0||y<0||x>=aw||y>=ah)return false;const i=y*aw+x,j=i*4;return !bg[i]&&!white(d,j,tol)};
   let border=null;
   if(Math.abs(bw/bh-1)<0.06){let hit=0;for(let k=0;k<360;k++){const a=k*Math.PI/180;for(let f=0.93;f<=1.0;f+=0.0125)if(ink(cx+Math.cos(a)*f*bw/2,cy+Math.sin(a)*f*bh/2)){hit++;break}}if(hit/360>0.92)border='aro'}
@@ -407,7 +408,7 @@ function buildContour(art,pl,tol){
   const pad=Math.ceil((8+BLEED+pl.off)*PPM)+6,W=art.width+2*pad,H=art.height+2*pad,c=cv(W,H),g=ctx(c);
   g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(art,pad,pad);
   const id=g.getImageData(0,0,W,H),d=id.data,bg=bgFlood(d,W,H,tol);let M=new Uint8Array(W*H);for(let i=0;i<W*H;i++)M[i]=bg[i]?0:1;
-  let {L,sizes}=labels(M,W,H);const minA=Math.max(6,Math.round(0.05*PPM*PPM),0.002*Math.max(...sizes.slice(1)));
+  let {L,sizes}=labels(M,W,H);const minA=Math.max(6,Math.round(0.05*PPM*PPM));
   for(let i=0;i<W*H;i++)if(M[i]&&sizes[L[i]]<minA)M[i]=0;
   let comps=sizes.filter((s,i)=>i&&s>=minA).length,closed=0,hull=false;const F=M.slice();
   M=fillHoles(M,W,H);
@@ -426,7 +427,7 @@ function buildContour(art,pl,tol){
   // sangrado: colores de adentro se estiran hacia afuera
   const Din=distTo(M,W,H,0),Dout=distTo(M,W,H,1),reach=BLEED*PPM+1.5,seed=pl.off?0:1.5;
   const out=new Uint8ClampedArray(W*H*4),st=new Int32Array(W*H);let sp=0,hd=0;const done=new Uint8Array(W*H);
-  for(let i=0;i<W*H;i++)if(M[i]&&Din[i]>seed&&(pl.off||F[i])){done[i]=1;out.set(d.subarray(i*4,i*4+3),i*4);out[i*4+3]=255;st[sp++]=i}
+  for(let i=0;i<W*H;i++)if(M[i]&&Din[i]>seed){done[i]=1;out.set(d.subarray(i*4,i*4+3),i*4);out[i*4+3]=255;st[sp++]=i}
   while(hd<sp){const i=st[hd++],x=i%W;for(const j of [x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W]){if(j<0||j>=W*H||done[j])continue;if(!(M[j]||Dout[j]<=reach))continue;done[j]=1;out[j*4]=out[i*4];out[j*4+1]=out[i*4+1];out[j*4+2]=out[i*4+2];out[j*4+3]=255;st[sp++]=j}}
   const R=cv(W,H);ctx(R).putImageData(new ImageData(out,W,H),0,0);
   return {raster:R,poly:loop.map(([x,y])=>[x/PPM,y/PPM]),closed,hull,comps};
