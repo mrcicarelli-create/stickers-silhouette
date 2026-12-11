@@ -20,6 +20,6 @@ Todo se procesa en el navegador: las imágenes no se suben a ningún servidor.
 1. Diseño de página: A4.
 2. Marcas de registro: Tipo 1, largo 20 mm, grosor 0,5 mm, inset 10 mm.
 3. Importar el PNG y ponerle 210 × 297 mm en la posición 0, 0.
-4. Importar el DXF en 0, 0.
+4. Importar el DXF y ubicarlo en la posición X, Y que indica la app (Studio lo acomoda por sus líneas, no por la hoja, así que no va en 0, 0).
 5. Imprimir al 100 %.
 6. Cortar solo las líneas del DXF (la imagen, "Sin corte").

@@ -145,8 +145,8 @@ button:disabled{opacity:.5;cursor:wait}
     <ol>
       <li>Diseño de página: tamaño <b>A4</b> (210 × 297 mm).</li>
       <li>Marcas de registro: estilo <b>Tipo 1</b> (Cameo/Portrait), largo <b>20 mm</b>, grosor <b>0,5 mm</b>, margen interior (inset) <b>10 mm</b>. Si importás el PNG con marcas, las de Studio caen justo encima de las impresas.</li>
-      <li>Importá <code id="n1">stickers_A4_con_marcas.png</code> (o el sin marcas) y en Transformar ponele <b>210 × 297 mm</b> en la posición <b>X 0, Y 0</b>.</li>
-      <li>Importá <code id="n2">stickers_cortes.dxf</code> y ubicalo en <b>0, 0</b>; tiene que coincidir con los stickers. Si la imagen quedó con línea de corte propia, sacásela (en Enviar: “Sin corte” para la imagen).</li>
+      <li>Importá <code id="n1">stickers_A4_con_marcas.png</code> (o el sin marcas) y en Transformar ponele <b>210 × 297 mm</b> en la posición <b>X 0, Y 0</b>. Ese sí va en 0, 0 porque ocupa la hoja entera.</li>
+      <li>Importá <code id="n2">stickers_cortes.dxf</code>. Studio lo acomoda según sus propias líneas, no según la hoja, así que <b>no va en 0, 0</b>: seleccionalo entero y en Transformar → Posición poné <b>X <span id="dx">–</span> mm, Y <span id="dy">–</span> mm</b> (con el candado de proporción puesto, tiene que medir <b><span id="dwh">–</span> mm</b>). Ahí cae justo sobre los stickers. Si la imagen quedó con línea de corte propia, sacásela (en Enviar: “Sin corte” para la imagen).</li>
       <li>Imprimí <b>al 100 %</b>, sin “ajustar a la página”.</li>
       <li>En Enviar elegí el material y cortá <b>solo las líneas del DXF</b>.</li>
     </ol>
@@ -647,6 +647,8 @@ async function generate(){
     else{const L=skyline(data,qs);if(my!==run)return;places=L.places;label='Encastre de stickers de distinto tamaño (cada uno baja lo más que puede, girando cuando conviene)'}
     result={places};
     const V=verify(places);
+    let cb=[Infinity,Infinity,-Infinity,-Infinity];for(const p of places){const pl=p.it.pl;if(pl.shape==='round'){const[x,y]=tf(p,[pl.cut.w/2,pl.cut.w/2]),r=pl.cut.w/2;cb=[Math.min(cb[0],x-r),Math.min(cb[1],y-r),Math.max(cb[2],x+r),Math.max(cb[3],y+r)]}else for(const q of p.it.poly){const[x,y]=tf(p,q);cb=[Math.min(cb[0],x),Math.min(cb[1],y),Math.max(cb[2],x),Math.max(cb[3],y)]}}
+    const f2=v=>fmt(Math.round(v*100)/100,2);if(places.length){$('dx').textContent=f2(cb[0]);$('dy').textContent=f2(cb[1]);$('dwh').textContent=f2(cb[2]-cb[0])+' × '+f2(cb[3]-cb[1])}
     const pv=drawSheet(150/25.4,true,true),c=$('prev');c.width=pv.width;c.height=pv.height;c.getContext('2d').drawImage(pv,0,0);
     const per=items.map((_,k)=>places.filter(p=>p.k===k).length);
     items.forEach((it,k)=>{const el=document.querySelector(`[data-id="${it.id}"] .got`);if(el)el.textContent=`${per[k]} en la hoja`});
@@ -658,6 +660,7 @@ async function generate(){
     if(multi)facts.push('En la hoja: '+items.map((it,k)=>`${it.name} ${per[k]}`).join(' · ')+'.');
     data.forEach((d,k)=>{const pre=multi?d.name+': ':'';if(multi&&!same)facts.push(pre+sz(d)+'.');d.facts.forEach(f=>facts.push(pre+f))});
     if(data.some(d=>d.enhanced))facts.push('Los textos chicos se mejoran con el mismo proceso; si alguno sigue borroso, la app no puede reescribirlo con otra tipografía.');
+    if(places.length)facts.push(`Posición del DXF en Silhouette Studio: X ${f2(cb[0])} mm, Y ${f2(cb[1])} mm (el conjunto de cortes mide ${f2(cb[2]-cb[0])} × ${f2(cb[3]-cb[1])} mm).`);
     facts.push(`Separación mínima entre cortes: ${isFinite(V.minGap)?fmt(V.minGap,2)+' mm':'– (un solo sticker)'}. Todo dentro de la zona segura de 16–194 × 16–281 mm.`);
     li($('facts'),facts);
     const w=[];data.forEach(d=>d.pl.warn.forEach(x=>w.push((multi?d.name+': ':'')+x)));
