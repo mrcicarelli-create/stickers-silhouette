@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hoja de stickers para Silhouette</title>
+<meta name="claude:search" content="Herramienta para armar una hoja A4 de stickers para imprimir y cortar con un plotter Silhouette. Se sube una imagen, PNG, JPG, SVG o PDF, se elige forma redonda, cuadrada, rectangular o siguiendo el contorno, y la página acomoda la mayor cantidad posible con marcas de registro. Muestra la hoja con las líneas de corte en rojo y descarga los PNG a 300 dpi y el DXF de corte en un ZIP. Parecido a un generador de print and cut o de planchas de etiquetas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5d6170,#a3a7b8);--line:light-dark(#dcdfe6,#2a2d40);--acc:light-dark(#1d2bd8,#8d97ff);--field:light-dark(#f3f4f8,#161828);--desk:light-dark(#e9ebf2,#060710);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:26px;margin-bottom:12px}
+header{max-width:1240px;margin:0 auto;padding:28px 16px 8px}
+header p{margin:10px 0 0;color:var(--mute);max-width:68ch}
+main{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+form{display:grid;gap:18px}
+.drop{display:grid;gap:4px;border:2px dashed var(--acc);border-radius:12px;padding:18px;cursor:pointer;background:var(--field);text-align:center}
+.drop:focus-within,.drop.over{outline:3px solid var(--acc);outline-offset:2px}
+.drop b{color:var(--acc);font-size:17px}
+.drop small{color:var(--mute);font-size:13px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+#fname{font-weight:600;overflow-wrap:anywhere}
+fieldset{border:0;margin:0;padding:0}
+legend,label.f>span{font-weight:600;font-size:14px;margin-bottom:6px;display:block}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0}
+.seg span{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:15px}
+.seg svg{flex:none;width:22px;height:22px}
+.seg input:checked+span{border-color:var(--acc);background:var(--acc);color:#fff}
+.seg input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.dims{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px}
+input[type=text],input[type=number],select{width:100%;min-height:44px;font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+details{border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+details .dims{margin-top:10px}
+.sheet{position:sticky;top:12px;background:var(--desk);border-radius:14px;padding:clamp(12px,3vw,28px);display:grid;gap:10px;justify-items:center}
+@media(max-width:860px){.sheet{position:static}}
+.paper{width:min(100%,560px);aspect-ratio:210/297;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.18);position:relative}
+.paper canvas{width:100%;height:100%;display:block}
+#status{font-size:14px;color:var(--mute);margin:0;min-height:22px;text-align:center}
+#status.err{color:var(--bad);font-weight:600}
+.res{max-width:1240px;margin:0 auto;padding:12px 16px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px}
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.big b{font-family:Spectral,Georgia,serif;font-size:64px;line-height:1;color:var(--acc);font-weight:600}
+.big span{font-size:19px}
+ul,ol{padding-left:20px;margin:8px 0}
+li{margin:4px 0}
+.k{color:var(--mute);font-size:14px}
+.warn li{color:var(--bad)}
+.dl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer}
+button.main{background:var(--acc);color:#fff}
+button:disabled{opacity:.5;cursor:wait}
+#dlmsg{font-size:14px;margin:8px 0 0;color:var(--mute)}
+.steps{background:var(--field);border-radius:14px;padding:20px 22px}
+.steps ol{padding-left:22px}
+@media(prefers-reduced-motion:no-preference){.seg span,button{transition:background .15s,color .15s}}
+</style>
+</head>
+<body>
+<header>
+<h1>Hoja de stickers para Silhouette</h1>
+<p>Subí tu imagen, elegí la forma y la medida: la hoja A4 se arma sola, con la mayor cantidad de stickers, las marcas de registro Tipo&nbsp;1 y el archivo de corte.</p>
+</header>
+<main>
+<form id="form" autocomplete="off">
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,application/pdf,.svg,.pdf">
+    <b>Elegí o soltá tu imagen</b>
+    <span id="fname">Imagen de ejemplo</span>
+    <small>PNG, JPG, WEBP, SVG o PDF (se usa la primera página)</small>
+  </label>
+  <fieldset>
+    <legend>Forma del sticker</legend>
+    <div class="seg" id="shapes">
+      <label><input type="radio" name="shape" value="round"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/></svg>Redondo</span></label>
+      <label><input type="radio" name="shape" value="square"><span><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"/></svg>Cuadrado</span></label>
+      <label><input type="radio" name="shape" value="rect"><span><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" fill="none" stroke="currentColor" stroke-width="2"/></svg>Rectangular</span></label>
+      <label><input type="radio" name="shape" value="contour" checked><span><svg viewBox="0 0 24 24"><path d="M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Forma original</span></label>
+    </div>
+  </fieldset>
+  <div>
+    <div class="dims">
+      <label class="f" id="fd"><span>Diámetro (cm)</span><input type="text" inputmode="decimal" id="d" placeholder="4"></label>
+      <label class="f" id="fw"><span id="lw">Ancho (cm)</span><input type="text" inputmode="decimal" id="w" placeholder="auto"></label>
+      <label class="f" id="fh"><span>Alto (cm)</span><input type="text" inputmode="decimal" id="h" placeholder="4"></label>
+    </div>
+    <p class="hint" id="hint"></p>
+  </div>
+  <label class="f"><span>Nombre de los archivos</span><input type="text" id="name" placeholder="stickers"></label>
+  <details>
+    <summary>Ajustes finos</summary>
+    <div class="dims">
+      <label class="f"><span>Margen interno (mm)</span><input type="text" inputmode="decimal" id="margin" value="2,25"></label>
+      <label class="f"><span>Borde propio</span><select id="border"><option value="auto">Detectar</option><option value="si">Tiene aro o marco</option><option value="no">No tiene</option></select></label>
+      <label class="f"><span>Mejorar imagen</span><select id="enh"><option value="auto">Si hace falta</option><option value="si">Siempre</option><option value="no">Nunca</option></select></label>
+      <label class="f"><span>Fondo: blanco desde</span><input type="number" id="tol" value="235" min="150" max="254"></label>
+    </div>
+    <p class="hint">Margen: espacio entre la imagen y el corte en redondo, cuadrado y rectangular. En forma original, “Tiene aro o marco” corta a 1,5&nbsp;mm por fuera del borde, en blanco. “Fondo” es el brillo a partir del cual un color cuenta como fondo blanco (0 a 255).</p>
+  </details>
+</form>
+<section class="sheet" aria-label="Vista previa de la hoja">
+  <div class="paper"><canvas id="prev" width="1240" height="1754"></canvas></div>
+  <p id="status" role="status">Preparando…</p>
+</section>
+</main>
+<section class="res">
+  <div>
+    <h2>Resultado</h2>
+    <div class="big"><b id="count">–</b><span id="size"></span></div>
+    <p id="pattern" class="k"></p>
+    <ul id="facts"></ul>
+    <ul class="warn" id="warns"></ul>
+    <div class="dl">
+      <button type="button" class="main" id="bzip">Descargar los 4 archivos (.zip)</button>
+      <button type="button" id="bwith">PNG con marcas</button>
+      <button type="button" id="bwo">PNG sin marcas</button>
+      <button type="button" id="bprev">Vista previa</button>
+      <button type="button" id="bdxf" hidden>DXF de corte</button>
+    </div>
+    <p id="dlmsg">El DXF de corte viene dentro del ZIP.</p>
+  </div>
+  <div class="steps">
+    <h2>En Silhouette Studio</h2>
+    <ol>
+      <li>Diseño de página: tamaño <b>A4</b> (210 × 297 mm).</li>
+      <li>Marcas de registro: estilo <b>Tipo 1</b> (Cameo/Portrait), largo <b>20 mm</b>, grosor <b>0,5 mm</b>, margen interior (inset) <b>10 mm</b>. Si importás el PNG con marcas, las de Studio caen justo encima de las impresas.</li>
+      <li>Importá <code id="n1">stickers_A4_con_marcas.png</code> (o el sin marcas) y en Transformar ponele <b>210 × 297 mm</b> en la posición <b>X 0, Y 0</b>.</li>
+      <li>Importá <code id="n2">stickers_cortes.dxf</code> y ubicalo en <b>0, 0</b>; tiene que coincidir con los stickers. Si la imagen quedó con línea de corte propia, sacásela (en Enviar: “Sin corte” para la imagen).</li>
+      <li>Imprimí <b>al 100 %</b>, sin “ajustar a la página”.</li>
+      <li>En Enviar elegí el material y cortá <b>solo las líneas del DXF</b>.</li>
+    </ol>
+  </div>
+</section>
+<script>
+{
+const $=id=>document.getElementById(id);
+const PPM=300/25.4, LR=0.25, GAP=2.5, BLEED=1;
+const SAFE={x0:16,y0:16,x1:194,y1:281};
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const KEY='stickers-silhouette-v1';
+const inClaude=!!(window.claude&&window.claude.use);
+let src=null, anCache=null, run=0, result=null, timer=0, dl=null;
+
+const cv=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
+const ctx=c=>c.getContext('2d',{willReadFrequently:true});
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const fmt=(v,d=1)=>v.toFixed(d).replace('.',',');
+const num=s=>{const v=parseFloat(String(s).replace(',','.'));return isFinite(v)&&v>0?v:null};
+const mod=(a,n)=>((a%n)+n)%n;
+function status(t,err){const s=$('status');s.textContent=t;s.className=err?'err':''}
+
+/* ---------- fuentes de imagen ---------- */
+function loadImg(url){return new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ko(new Error('No pude abrir la imagen.'));i.src=url})}
+function resample(img,x,y,w,h,ow,oh){
+  let cw=Math.min(Math.max(1,Math.round(w)),Math.round(ow)*1), ch;
+  // primer paso: recorte a tamaño nativo (o al final si achica)
+  const sc=Math.min(1,ow/w); cw=Math.max(1,Math.round(w*sc)); ch=Math.max(1,Math.round(h*sc));
+  let c=cv(cw,ch),g=ctx(c);g.fillStyle='#fff';g.fillRect(0,0,cw,ch);g.imageSmoothingQuality='high';g.drawImage(img,x,y,w,h,0,0,cw,ch);
+  while(c.width*2<=ow&&c.height*2<=oh){const n=cv(c.width*2,c.height*2),q=ctx(n);q.imageSmoothingQuality='high';q.drawImage(c,0,0,n.width,n.height);c=n}
+  if(c.width!==Math.round(ow)||c.height!==Math.round(oh)){const n=cv(ow,oh),q=ctx(n);q.imageSmoothingQuality='high';q.drawImage(c,0,0,n.width,n.height);c=n}
+  return c;
+}
+function fromRaster(img,name){
+  const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height;
+  return {kind:'raster',name,w:W,h:H,render:async(x,y,w,h,ow,oh)=>resample(img,x,y,w,h,ow,oh)};
+}
+async function fromSVG(text,name){
+  const doc=new DOMParser().parseFromString(text,'image/svg+xml'),s=doc.documentElement;
+  if(s.nodeName.toLowerCase()!=='svg')throw new Error('El SVG no se pudo leer.');
+  const at=a=>{const v=s.getAttribute(a);return v&&!/%/.test(v)?parseFloat(v):NaN};
+  let w=at('width'),h=at('height');const vb=(s.getAttribute('viewBox')||'').split(/[\s,]+/).map(Number);
+  if(vb.length===4&&vb[2]>0){if(!(w>0&&h>0)){w=vb[2];h=vb[3]}}else if(w>0&&h>0)s.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  if(!(w>0&&h>0)){w=h=1000}
+  s.setAttribute('width',w);s.setAttribute('height',h);s.setAttribute('preserveAspectRatio','none');
+  const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(s)],{type:'image/svg+xml'}));
+  const img=await loadImg(url);
+  return {kind:'svg',name,w,h,vector:true,render:async(x,y,cw,ch,ow,oh)=>{const c=cv(ow,oh),g=ctx(c);g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);const sx=c.width/cw,sy=c.height/ch;g.drawImage(img,-x*sx,-y*sy,w*sx,h*sy);return c}};
+}
+function loadScript(u){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>ko(new Error('No se pudo cargar el lector de PDF.'));document.head.append(s)})}
+async function fromPDF(buf,name){
+  if(!window.pdfjsLib){await loadScript(PDFJS+'pdf.min.js');await loadScript(PDFJS+'pdf.worker.min.js');window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js'}
+  const L=window.pdfjsLib,pdf=await L.getDocument({data:buf}).promise,page=await pdf.getPage(1),vp=page.getViewport({scale:1});
+  const ops=await page.getOperatorList(),O=L.OPS;let imgW=0,nImg=0,paths=0,text=0;
+  ops.fnArray.forEach((f,i)=>{if(f===O.paintImageXObject||f===O.paintInlineImageXObject||f===O.paintImageXObjectRepeat){nImg++;const a=ops.argsArray[i];const w=typeof a[1]==='number'?a[1]:(a[0]&&a[0].width)||0;imgW=Math.max(imgW,w)}if(f===O.constructPath)paths++;if(f===O.showText||f===O.showSpacedText)text++});
+  const raster=nImg>0&&paths<4&&text===0;
+  return {kind:'pdf',name,w:vp.width,h:vp.height,vector:!raster,pdfRaster:raster,imgW,pages:pdf.numPages,render:async(x,y,cw,ch,ow,oh)=>{const s=ow/cw,v=page.getViewport({scale:s}),c=cv(ow,oh),g=ctx(c);g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await page.render({canvasContext:g,viewport:v,transform:[1,0,0,1,-x*s,-y*s]}).promise;return c}};
+}
+function sampleSource(){
+  const c=cv(640,640),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,640,640);g.translate(320,320);
+  g.fillStyle='#ff7a00';for(let i=0;i<12;i++){g.save();g.rotate(i*Math.PI/6);g.beginPath();g.moveTo(-44,-150);g.lineTo(0,-300);g.lineTo(44,-150);g.closePath();g.fill();g.restore()}
+  g.beginPath();g.arc(0,0,190,0,7);g.fillStyle='#ffc61a';g.fill();g.lineWidth=14;g.strokeStyle='#3b1d00';g.stroke();
+  g.fillStyle='#3b1d00';[-62,62].forEach(x=>{g.beginPath();g.ellipse(x,-40,20,30,0,0,7);g.fill()});
+  g.beginPath();g.arc(0,30,85,0.15*Math.PI,0.85*Math.PI);g.lineWidth=16;g.lineCap='round';g.stroke();
+  g.fillStyle='#ff6b6b';[-110,110].forEach(x=>{g.beginPath();g.arc(x,40,24,0,7);g.fill()});
+  return fromRaster(c,'sol');
+}
+
+/* ---------- máscaras ---------- */
+const white=(d,j,t)=>d[j]+d[j+1]+d[j+2]>=3*t&&Math.min(d[j],d[j+1],d[j+2])>=t-30;
+function bgFlood(d,W,H,tol){
+  const bg=new Uint8Array(W*H),st=new Int32Array(W*H);let sp=0;
+  const push=i=>{if(bg[i])return;const j=i*4;if(d[j+3]<128||white(d,j,tol)){bg[i]=1;st[sp++]=i}};
+  for(let x=0;x<W;x++){push(x);push((H-1)*W+x)}for(let y=0;y<H;y++){push(y*W);push(y*W+W-1)}
+  while(sp){const i=st[--sp],x=i%W;if(x>0)push(i-1);if(x<W-1)push(i+1);if(i>=W)push(i-W);if(i<W*(H-1))push(i+W)}
+  return bg;
+}
+function labels(M,W,H){
+  const L=new Int32Array(W*H),sizes=[0],st=new Int32Array(W*H);let n=0;
+  for(let s=0;s<W*H;s++){if(!M[s]||L[s])continue;n++;let sp=0,sz=0;L[s]=n;st[sp++]=s;
+    while(sp){const i=st[--sp];sz++;const x=i%W,y=(i-x)/W;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=Y*W+X;if(M[j]&&!L[j]){L[j]=n;st[sp++]=j}}}
+    sizes.push(sz)}
+  return {L,sizes};
+}
+function distTo(M,W,H,t){
+  const D=new Float32Array(W*H),INF=1e9,r2=Math.SQRT2;
+  for(let i=0;i<W*H;i++)D[i]=M[i]===t?0:INF;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;let v=D[i];if(!v)continue;
+    if(x>0)v=Math.min(v,D[i-1]+1);if(y>0){v=Math.min(v,D[i-W]+1);if(x>0)v=Math.min(v,D[i-W-1]+r2);if(x<W-1)v=Math.min(v,D[i-W+1]+r2)}D[i]=v}
+  for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x;let v=D[i];if(!v)continue;
+    if(x<W-1)v=Math.min(v,D[i+1]+1);if(y<H-1){v=Math.min(v,D[i+W]+1);if(x<W-1)v=Math.min(v,D[i+W+1]+r2);if(x>0)v=Math.min(v,D[i+W-1]+r2)}D[i]=v}
+  return D;
+}
+function fillHoles(M,W,H){const inv=new Uint8Array(W*H);for(let i=0;i<W*H;i++)inv[i]=M[i]?0:255;
+  const d=new Uint8ClampedArray(W*H*4);for(let i=0;i<W*H;i++){d[i*4]=d[i*4+1]=d[i*4+2]=inv[i];d[i*4+3]=255}
+  const out=bgFlood(d,W,H,128);const R=new Uint8Array(W*H);for(let i=0;i<W*H;i++)R[i]=out[i]?0:1;return R}
+function dilate(M,W,H,r){const D=distTo(M,W,H,1),R=new Uint8Array(W*H);for(let i=0;i<W*H;i++)R[i]=D[i]<=r?1:0;return R}
+function erode(M,W,H,r){const D=distTo(M,W,H,0),R=new Uint8Array(W*H);for(let i=0;i<W*H;i++)R[i]=D[i]>r?1:0;return R}
+function smooth(M,W,H,r){
+  let a=new Float32Array(W*H);for(let i=0;i<W*H;i++)a[i]=M[i];
+  const box=(s,horiz)=>{const o=new Float32Array(W*H),n=2*r+1,len=horiz?W:H,cnt=horiz?H:W;
+    for(let k=0;k<cnt;k++){let sum=0;const at=p=>horiz?s[k*W+Math.min(len-1,Math.max(0,p))]:s[Math.min(len-1,Math.max(0,p))*W+k];
+      for(let p=-r;p<=r;p++)sum+=at(p);
+      for(let p=0;p<len;p++){o[horiz?k*W+p:p*W+k]=sum/n;sum+=at(p+r+1)-at(p-r)}}return o};
+  for(let k=0;k<2;k++){a=box(a,true);a=box(a,false)}
+  const R=new Uint8Array(W*H);for(let i=0;i<W*H;i++)R[i]=a[i]>=0.5?1:0;return R;
+}
+function trace(M,W,H){
+  const nb=new Map(),add=(a,b)=>{let x=nb.get(a);if(!x)nb.set(a,x=[]);x.push(b);x=nb.get(b);if(!x)nb.set(b,x=[]);x.push(a)};
+  const W1=W+1,Hk=(x,y)=>(y*W1+x)*2,Vk=(x,y)=>(y*W1+x)*2+1;
+  for(let y=0;y<H-1;y++)for(let x=0;x<W-1;x++){
+    const c=M[y*W+x]*8+M[y*W+x+1]*4+M[(y+1)*W+x+1]*2+M[(y+1)*W+x];if(!c||c===15)continue;
+    const T=Hk(x,y),B=Hk(x,y+1),L=Vk(x,y),R=Vk(x+1,y);
+    switch(c){case 1:case 14:add(L,B);break;case 2:case 13:add(B,R);break;case 3:case 12:add(L,R);break;case 4:case 11:add(T,R);break;
+      case 5:add(L,B);add(T,R);break;case 6:case 9:add(T,B);break;case 7:case 8:add(T,L);break;case 10:add(T,L);add(B,R);break}}
+  const pt=k=>{const i=k>>1,x=i%W1,y=(i-x)/W1;return k&1?[x,y+0.5]:[x+0.5,y]};
+  const seen=new Set();let best=null,bestA=0;
+  for(const k0 of nb.keys()){if(seen.has(k0))continue;const loop=[];let prev=-1,cur=k0;
+    for(let g=0;g<5e6;g++){seen.add(cur);loop.push(pt(cur));const n=nb.get(cur);const nx=n[0]!==prev?n[0]:n[1];prev=cur;cur=nx;if(cur===k0||cur===undefined)break}
+    let a=0;for(let i=0;i<loop.length;i++){const p=loop[i],q=loop[(i+1)%loop.length];a+=p[0]*q[1]-q[0]*p[1]}a=Math.abs(a/2);if(a>bestA){bestA=a;best=loop}}
+  return best;
+}
+function rdp(pts,eps){
+  if(pts.length<4)return pts;
+  const seg=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;if(!l)return Math.hypot(p[0]-a[0],p[1]-a[1]);let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
+  const open=p=>{const keep=new Uint8Array(p.length);keep[0]=keep[p.length-1]=1;const st=[[0,p.length-1]];
+    while(st.length){const[a,b]=st.pop();let m=0,mi=-1;for(let i=a+1;i<b;i++){const d=seg(p[i],p[a],p[b]);if(d>m){m=d;mi=i}}if(m>eps){keep[mi]=1;st.push([a,mi],[mi,b])}}
+    return p.filter((_,i)=>keep[i])};
+  let far=0,fi=0;pts.forEach((p,i)=>{const d=Math.hypot(p[0]-pts[0][0],p[1]-pts[0][1]);if(d>far){far=d;fi=i}});
+  const A=open(pts.slice(0,fi+1)),B=open(pts.slice(fi).concat([pts[0]]));
+  return A.slice(0,-1).concat(B.slice(0,-1));
+}
+
+/* ---------- análisis ---------- */
+async function analyze(tol){
+  const s=src.vector?1100/Math.max(src.w,src.h):Math.min(1,1100/Math.max(src.w,src.h));
+  const aw=Math.max(1,Math.round(src.w*s)),ah=Math.max(1,Math.round(src.h*s));
+  const c=await src.render(0,0,src.w,src.h,aw,ah),d=ctx(c).getImageData(0,0,aw,ah).data,bg=bgFlood(d,aw,ah,tol);
+  {const M=new Uint8Array(aw*ah);for(let i=0;i<aw*ah;i++)M[i]=bg[i]?0:1;const {L,sizes}=labels(M,aw,ah);if(sizes.length>1){const lim=Math.max(3,0.002*Math.max(...sizes.slice(1)));for(let i=0;i<aw*ah;i++)if(M[i]&&sizes[L[i]]<lim)bg[i]=1}}
+  if(src.kind==='raster'&&s===1){// apertura de 1 px: saca el halo de ruido de JPG chicos antes de medir
+    const M=new Uint8Array(aw*ah);for(let i=0;i<aw*ah;i++)M[i]=bg[i]?0:1;const E=new Uint8Array(aw*ah);
+    for(let y=1;y<ah-1;y++)for(let x=1;x<aw-1;x++){const i=y*aw+x;E[i]=M[i]&M[i-1]&M[i+1]&M[i-aw]&M[i+aw]}
+    for(let y=0;y<ah;y++)for(let x=0;x<aw;x++){const i=y*aw+x;const o=E[i]|(x>0&&E[i-1])|(x<aw-1&&E[i+1])|(y>0&&E[i-aw])|(y<ah-1&&E[i+aw]);if(!o)bg[i]=1}}
+  const rc=new Int32Array(ah),cc=new Int32Array(aw);let n=0;
+  for(let y=0;y<ah;y++)for(let x=0;x<aw;x++)if(!bg[y*aw+x]){rc[y]++;cc[x]++;n++}
+  if(n<20)throw new Error('No encontré nada distinto del fondo blanco en la imagen.');
+  const tr=Math.max(1,Math.floor(aw*0.002)),tc=Math.max(1,Math.floor(ah*0.002));
+  let y0=0,y1=ah,x0=0,x1=aw;while(y0<ah&&rc[y0]<tr)y0++;while(y1>y0&&rc[y1-1]<tr)y1--;while(x0<aw&&cc[x0]<tc)x0++;while(x1>x0&&cc[x1-1]<tc)x1--;
+  if(x1-x0<2||y1-y0<2)throw new Error('La imagen es demasiado chica.');
+  x0=Math.max(0,x0-1);y0=Math.max(0,y0-1);x1=Math.min(aw,x1+1);y1=Math.min(ah,y1+1);
+  const bw=x1-x0,bh=y1-y0,cx=(x0+x1)/2,cy=(y0+y1)/2;let r2=0;
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(!bg[y*aw+x]){const dx=Math.abs(x+0.5-cx)+0.5,dy=Math.abs(y+0.5-cy)+0.5;r2=Math.max(r2,dx*dx+dy*dy)}
+  const ink=(x,y)=>{x=Math.floor(x);y=Math.floor(y);if(x<0||y<0||x>=aw||y>=ah)return false;const i=y*aw+x,j=i*4;return !bg[i]&&!white(d,j,tol)};
+  let border=null;
+  if(Math.abs(bw/bh-1)<0.06){let hit=0;for(let k=0;k<360;k++){const a=k*Math.PI/180;for(let f=0.93;f<=1.0;f+=0.0125)if(ink(cx+Math.cos(a)*f*bw/2,cy+Math.sin(a)*f*bh/2)){hit++;break}}if(hit/360>0.92)border='aro'}
+  if(!border){const m=Math.min(bw,bh),N=400;let hit=0;for(let k=0;k<N;k++){const t=k/N*4,side=Math.floor(t),u=t-side;let hitk=false;
+      for(let f=0.005;f<=0.04;f+=0.005){const e=m*f;let x,y;if(side===0){x=x0+u*bw;y=y0+e}else if(side===1){x=x1-e;y=y0+u*bh}else if(side===2){x=x1-u*bw;y=y1-e}else{x=x0+e;y=y1-u*bh}if(ink(x,y)){hitk=true;break}}if(hitk)hit++}
+    if(hit/N>0.92)border='marco'}
+  return {bx:x0/s,by:y0/s,bw:bw/s,bh:bh/s,ar:bw/bh,rmaxN:Math.sqrt(r2)/bh,border};
+}
+
+/* ---------- medidas ---------- */
+function plan(o,an){
+  const ar=an.ar,warn=[];let m=o.margin;const bord=o.border==='si'||(o.border==='auto'&&!!an.border);
+  if(bord&&m<1.5)m=1.5;
+  const fit=(W,H)=>W/H>ar?{w:H*ar,h:H}:{w:W,h:W/ar};
+  let cut,art,off=0,sh=o.shape;
+  if(sh==='round'){const D=o.d||40;const ah=Math.min((D/2-m)/Math.max(o.rmax||an.rmaxN,0.5),(D-2*m)/Math.max(1,ar));art={w:ah*ar,h:ah};cut={w:D,h:D}}
+  else if(sh==='square'){const S=o.w||o.h||40;art=fit(S-2*m,S-2*m);cut={w:S,h:S}}
+  else if(sh==='rect'){
+    if(o.w&&o.h){cut={w:o.w,h:o.h};art=fit(o.w-2*m,o.h-2*m)}
+    else if(o.w){const aw=o.w-2*m;art={w:aw,h:aw/ar};cut={w:o.w,h:art.h+2*m}}
+    else{const H=o.h||40,ah=H-2*m;art={w:ah*ar,h:ah};cut={w:art.w+2*m,h:H}}
+  }else{
+    off=o.border==='si'?1.5:0;
+    if(o.w&&o.h){art=fit(o.w-2*off,o.h-2*off);cut={w:art.w+2*off,h:art.h+2*off};
+      if(Math.abs(cut.w-o.w)>0.3||Math.abs(cut.h-o.h)>0.3)warn.push(`Pediste ${fmt(o.w/10,2)} × ${fmt(o.h/10,2)} cm, pero esa caja no tiene la proporción de la imagen: para no deformarla, el sticker queda de ${fmt(cut.w/10,2)} × ${fmt(cut.h/10,2)} cm.`)}
+    else if(o.w){art={w:o.w-2*off,h:(o.w-2*off)/ar};cut={w:o.w,h:art.h+2*off}}
+    else{const H=o.h||40;art={w:(H-2*off)*ar,h:H-2*off};cut={w:art.w+2*off,h:H}}
+  }
+  art.x=(cut.w-art.w)/2;art.y=(cut.h-art.h)/2;
+  const box=sh!=='contour'?null:o.w&&o.h?{w:o.w,h:o.h}:o.w?{w:cut.w,h:Infinity}:{w:Infinity,h:cut.h};
+  if(art.w<3||art.h<3)throw new Error('Con esa medida y el margen, la imagen queda de menos de 3 mm. Probá un tamaño mayor.');
+  const SW=SAFE.x1-SAFE.x0-(sh==='contour'?2*BLEED:0),SH=SAFE.y1-SAFE.y0-(sh==='contour'?2*BLEED:0);
+  const rot=sh==='rect'||sh==='contour';
+  if(!((cut.w<=SW&&cut.h<=SH)||(rot&&cut.h<=SW&&cut.w<=SH)))throw new Error(`Un sticker de ${fmt(cut.w/10)} × ${fmt(cut.h/10)} cm no entra en la zona segura de la hoja (${fmt(SW/10)} × ${fmt(SH/10)} cm).`);
+  return {shape:sh,cut,art,box,margin:m,border:bord?(an.border||'borde'):null,off,warn};
+}
+
+/* ---------- mejora de imagen ---------- */
+function rng(seed){return()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296}
+function kmeans(px,k){
+  const n=px.length/3,r=rng(7),C=[];const d2=(i,c)=>{const a=px[i*3]-c[0],b=px[i*3+1]-c[1],e=px[i*3+2]-c[2];return a*a+b*b+e*e};
+  C.push([px[0],px[1],px[2]]);const D=new Float64Array(n).fill(Infinity);
+  while(C.length<k){let s=0;for(let i=0;i<n;i++){D[i]=Math.min(D[i],d2(i,C[C.length-1]));s+=D[i]}if(!s)break;let t=r()*s,i=0;for(;i<n-1;i++){t-=D[i];if(t<=0)break}C.push([px[i*3],px[i*3+1],px[i*3+2]])}
+  const A=new Int32Array(n);
+  for(let it=0;it<12;it++){const S=C.map(()=>[0,0,0,0]);for(let i=0;i<n;i++){let b=0,bd=Infinity;for(let j=0;j<C.length;j++){const d=d2(i,C[j]);if(d<bd){bd=d;b=j}}A[i]=b;const s=S[b];s[0]+=px[i*3];s[1]+=px[i*3+1];s[2]+=px[i*3+2];s[3]++}
+    S.forEach((s,j)=>{if(s[3])C[j]=[s[0]/s[3],s[1]/s[3],s[2]/s[3]]})}
+  const cnt=new Int32Array(C.length);A.forEach(a=>cnt[a]++);
+  return C.map((c,j)=>({c,w:cnt[j]/n}));
+}
+function palette(canvas){
+  const W=canvas.width,H=canvas.height,d=ctx(canvas).getImageData(0,0,W,H).data,N=Math.min(W*H,24000),step=(W*H)/N,px=new Float32Array(N*3);
+  for(let k=0;k<N;k++){const i=Math.floor(k*step)*4;px[k*3]=d[i];px[k*3+1]=d[i+1];px[k*3+2]=d[i+2]}
+  let cl=kmeans(px,12).filter(c=>c.w>=0.004).sort((a,b)=>b.w-a.w);const pal=[];
+  for(const c of cl)if(!pal.some(p=>Math.hypot(p[0]-c.c[0],p[1]-c.c[1],p[2]-c.c[2])<30))pal.push(c.c.map(Math.round));
+  if(!pal.some(p=>p[0]>235&&p[1]>235&&p[2]>235))pal.push([255,255,255]);
+  let near=0;for(let k=0;k<N;k++){let bd=Infinity;for(const p of pal)bd=Math.min(bd,Math.hypot(px[k*3]-p[0],px[k*3+1]-p[1],px[k*3+2]-p[2]));if(bd<28)near++}
+  return {pal,flat:near/N>=0.78&&pal.length<=12};
+}
+function posterize(c,pal){
+  const W=c.width,H=c.height,g=ctx(c),id=g.getImageData(0,0,W,H),d=id.data;let lab=new Uint8Array(W*H);const cache=new Map();
+  for(let i=0;i<W*H;i++){const r=d[i*4],gg=d[i*4+1],b=d[i*4+2],key=(r>>2)<<12|(gg>>2)<<6|(b>>2);let v=cache.get(key);
+    if(v===undefined){let bd=Infinity;v=0;pal.forEach((p,j)=>{const e=(r-p[0])**2+(gg-p[1])**2+(b-p[2])**2;if(e<bd){bd=e;v=j}});cache.set(key,v)}lab[i]=v}
+  const cnt=new Uint8Array(32);
+  for(let pass=0;pass<2;pass++){const o=new Uint8Array(lab);
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,c0=lab[i];let same=0;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(lab[i+dy*W+dx]===c0)same++;
+      if(same>=5)continue;cnt.fill(0);let best=c0,bc=0;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const l=lab[i+dy*W+dx];if(++cnt[l]>bc){bc=cnt[l];best=l}}
+      if(bc>=5)o[i]=best}lab=o}
+  for(let i=0;i<W*H;i++){const p=pal[lab[i]];d[i*4]=p[0];d[i*4+1]=p[1];d[i*4+2]=p[2];d[i*4+3]=255}
+  g.putImageData(id,0,0);return c;
+}
+function sharpen(c){
+  const W=c.width,H=c.height,g=ctx(c),id=g.getImageData(0,0,W,H),d=id.data,b=cv(W,H),q=ctx(b);q.filter='blur(1px)';q.drawImage(c,0,0);
+  const e=q.getImageData(0,0,W,H).data;for(let i=0;i<d.length;i+=4)for(let k=0;k<3;k++)d[i+k]=d[i+k]+0.6*(d[i+k]-e[i+k]);g.putImageData(id,0,0);return c;
+}
+async function buildArt(an,pl,o){
+  const tw=Math.max(2,Math.round(pl.art.w*PPM)),th=Math.max(2,Math.round(pl.art.h*PPM)),changes=[],notes=[];
+  let eff=Infinity;
+  if(src.kind==='raster')eff=an.bw/(pl.art.w/25.4);
+  else if(src.pdfRaster&&src.imgW)eff=src.imgW*(an.bw/src.w)/(pl.art.w/25.4);
+  if(src.kind==='svg')notes.push('La imagen es vectorial (SVG): la dibujé directo a 300 dpi, nítida.');
+  if(src.kind==='pdf')notes.push(src.vector?'El PDF trae el logo en vectores: lo usé así y lo dibujé directo a 300 dpi.':'El PDF trae el logo como imagen incrustada: la extraje de la página y la traté como imagen.');
+  if(src.kind==='pdf'&&src.pages>1)notes.push(`El PDF tiene ${src.pages} páginas: usé la primera.`);
+  const enh=o.enh==='si'||(o.enh==='auto'&&eff<250);
+  if(!enh){
+    if(isFinite(eff))notes.push(`Resolución de la imagen en el sticker: unos ${Math.round(eff)} dpi${eff>=250?', alcanza: no hizo falta mejorarla':''}.`);
+    return {canvas:await src.render(an.bx,an.by,an.bw,an.bh,tw,th),changes,notes,eff};
+  }
+  const nw=Math.max(8,Math.min(1200,Math.round(src.kind==='raster'?an.bw:tw))),nh=Math.max(8,Math.round(nw/an.ar));
+  const nat=await src.render(an.bx,an.by,an.bw,an.bh,nw,nh);
+  await tick();
+  const big=await src.render(an.bx,an.by,an.bw,an.bh,tw*2,th*2);
+  if(isFinite(eff)&&eff<300)changes.push(`Reescalé la imagen de unos ${Math.round(eff)} dpi a 300 dpi.`);
+  const P=palette(nat);await tick();
+  if(P.flat){posterize(big,P.pal);changes.push(`Separé los colores planos (${P.pal.length} colores) para sacar el borroneo${src.kind==='raster'&&/jpe?g/i.test(src.type||'')?' y la suciedad del JPG':''}.`,'Alisé los bordes (filtro de mayoría y antialias al bajar de 600 a 300 dpi).')}
+  const c=cv(tw,th),g=ctx(c);g.imageSmoothingQuality='high';g.drawImage(big,0,0,tw,th);
+  if(!P.flat){sharpen(c);changes.push('La imagen es tipo foto o degradé: no separé colores, solo le di un poco de nitidez.')}
+  return {canvas:c,changes,notes,eff};
+}
+
+/* ---------- corte por contorno ---------- */
+function buildContour(art,pl,tol){
+  const pad=Math.ceil((8+BLEED+pl.off)*PPM)+6,W=art.width+2*pad,H=art.height+2*pad,c=cv(W,H),g=ctx(c);
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(art,pad,pad);
+  const id=g.getImageData(0,0,W,H),d=id.data,bg=bgFlood(d,W,H,tol);let M=new Uint8Array(W*H);for(let i=0;i<W*H;i++)M[i]=bg[i]?0:1;
+  let {L,sizes}=labels(M,W,H);const minA=Math.max(6,Math.round(0.05*PPM*PPM),0.002*Math.max(...sizes.slice(1)));
+  for(let i=0;i<W*H;i++)if(M[i]&&sizes[L[i]]<minA)M[i]=0;
+  let comps=sizes.filter((s,i)=>i&&s>=minA).length,closed=0,hull=false;const F=M.slice();
+  M=fillHoles(M,W,H);
+  // cierre suave de 0,6 mm: ensancha cuellos finos y esquinas internas que el plotter no puede cortar
+  M=smooth(fillHoles(erode(dilate(M,W,H,0.6*PPM),W,H,0.6*PPM),W,H),W,H,2);
+  if(labels(M,W,H).sizes.length>2){comps=Math.max(comps,2);for(const r of [0.5,1,1.5,2,3,4,6,8]){const C=fillHoles(erode(dilate(M,W,H,r*PPM),W,H,r*PPM),W,H);if(labels(C,W,H).sizes.length===2){M=C;closed=r;break}}
+    if(!closed){hull=true;const pts=[];for(let y=0;y<H;y++){let a=-1,b=-1;for(let x=0;x<W;x++)if(M[y*W+x]){if(a<0)a=x;b=x}if(a>=0)pts.push([a,y],[b+1,y],[a,y+1],[b+1,y+1])}
+      pts.sort((p,q)=>p[0]-q[0]||p[1]-q[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];
+      for(const p of pts){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
+      for(let i=pts.length-1;i>=0;i--){const p=pts[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
+      const h=cv(W,H),q=ctx(h);q.beginPath();lo.concat(up).forEach((p,i)=>i?q.lineTo(p[0],p[1]):q.moveTo(p[0],p[1]));q.fill();const hd=q.getImageData(0,0,W,H).data;for(let i=0;i<W*H;i++)M[i]=hd[i*4+3]>127?1:0}}
+  if(pl.off)M=dilate(M,W,H,pl.off*PPM);
+  let loop=trace(M,W,H);
+  loop=loop.map((p,i)=>{const a=loop[(i-1+loop.length)%loop.length],b=loop[(i+1)%loop.length];return[(a[0]+2*p[0]+b[0])/4,(a[1]+2*p[1]+b[1])/4]});
+  loop=rdp(loop,0.35);
+  // sangrado: colores de adentro se estiran hacia afuera
+  const Din=distTo(M,W,H,0),Dout=distTo(M,W,H,1),reach=BLEED*PPM+1.5,seed=pl.off?0:1.5;
+  const out=new Uint8ClampedArray(W*H*4),st=new Int32Array(W*H);let sp=0,hd=0;const done=new Uint8Array(W*H);
+  for(let i=0;i<W*H;i++)if(M[i]&&Din[i]>seed&&(pl.off||F[i])){done[i]=1;out.set(d.subarray(i*4,i*4+3),i*4);out[i*4+3]=255;st[sp++]=i}
+  while(hd<sp){const i=st[hd++],x=i%W;for(const j of [x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W]){if(j<0||j>=W*H||done[j])continue;if(!(M[j]||Dout[j]<=reach))continue;done[j]=1;out[j*4]=out[i*4];out[j*4+1]=out[i*4+1];out[j*4+2]=out[i*4+2];out[j*4+3]=255;st[sp++]=j}}
+  const R=cv(W,H);ctx(R).putImageData(new ImageData(out,W,H),0,0);
+  return {raster:R,poly:loop.map(([x,y])=>[x/PPM,y/PPM]),closed,hull,comps};
+}
+
+/* ---------- acomodo ---------- */
+function makeVariant(poly,theta,id){const c=Math.round(Math.cos(theta)),s=Math.round(Math.sin(theta));const P=poly.map(([x,y])=>[x*c-y*s,x*s+y*c]);
+  let minx=Infinity,miny=Infinity,maxx=-Infinity,maxy=-Infinity;for(const[x,y]of P){minx=Math.min(minx,x);miny=Math.min(miny,y);maxx=Math.max(maxx,x);maxy=Math.max(maxy,y)}
+  return {id,theta,c,s,minx,miny,w:maxx-minx,h:maxy-miny,pts:P.map(([x,y])=>[x-minx,y-miny])}}
+function profile(v){
+  const pad=Math.ceil((GAP+LR)/LR)+2,wpx=Math.ceil(v.w/LR),hpx=Math.ceil(v.h/LR),W=wpx+2*pad+1,H=hpx+2*pad+1;
+  const mk=dil=>{const c=cv(W,H),g=ctx(c);g.setTransform(1/LR,0,0,1/LR,pad,pad);g.beginPath();v.pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();
+    if(dil){g.lineJoin='round';g.lineWidth=2*(GAP+LR);g.stroke()}const d=g.getImageData(0,0,W,H).data,m=new Uint8Array(W*H);for(let i=0;i<W*H;i++)m[i]=d[i*4+3]>0?1:0;return m};
+  const S=mk(0),Dm=mk(1),I=Infinity;
+  const top=new Float64Array(W).fill(I),botD=new Float64Array(W).fill(-I),left=new Float64Array(H).fill(I),rightD=new Float64Array(H).fill(-I);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(S[i]){top[x]=Math.min(top[x],y-pad);left[y]=Math.min(left[y],x-pad)}if(Dm[i]){botD[x]=Math.max(botD[x],y-pad);rightD[y]=Math.max(rightD[y],x-pad)}}
+  return {pad,W,H,wpx,hpx,top,botD,left,rightD};
+}
+function layout(pl,poly){
+  const sh=pl.shape,inset=sh==='contour'?BLEED:0,Wpx=Math.floor((SAFE.x1-SAFE.x0-2*inset-0.2)/LR),Hpx=Math.floor((SAFE.y1-SAFE.y0-2*inset-0.2)/LR);
+  const groups=sh==='round'||sh==='square'?[[0,Math.PI]]:[[0,Math.PI],[Math.PI/2,3*Math.PI/2]];
+  const V=[],PF=[];const vid=t=>{let i=V.findIndex(v=>Math.abs(v.theta-t)<1e-9);if(i<0){i=V.length;V.push(makeVariant(poly,t,i));PF.push(profile(V[i]))}return i};
+  const hsp=(a,b)=>{const P=PF[a],Q=PF[b];let m=-Infinity;for(let y=0;y<P.H;y++)if(isFinite(P.rightD[y])&&isFinite(Q.left[y]))m=Math.max(m,P.rightD[y]-Q.left[y]);return m+1};
+  const rowType=(items,P)=>{const bd=new Float64Array(P).fill(-Infinity),tp=new Float64Array(P).fill(Infinity);
+    for(const it of items){const f=PF[it.v];for(let i=0;i<f.W;i++){const k=mod(i-f.pad+it.x,P);if(f.botD[i]>bd[k])bd[k]=f.botD[i];if(f.top[i]<tp[k])tp[k]=f.top[i]}}
+    return {items,P,bd,tp,h:Math.max(...items.map(it=>PF[it.v].hpx))}};
+  const needC=new Map();
+  const need=(A,B,bx)=>{const P=A.P;bx=mod(bx,P);const key=A.key+'|'+B.key+'|'+bx;if(needC.has(key))return needC.get(key);let m=-Infinity;
+    for(let x=0;x<P;x++){const a=A.bd[x],b=B.tp[mod(x-bx,P)];if(isFinite(a)&&isFinite(b)&&a-b>m)m=a-b}m=isFinite(m)?m+1:0;needC.set(key,m);return m};
+  const simulate=(types,bxs)=>{const n=types.length,rows=[];let y=0,xs=0;
+    for(let i=0;i<500;i++){const T=types[i%n];
+      if(i>0){xs+=bxs[(i-1)%n];let dy=need(types[(i-1)%n],T,xs-rows[i-1].xs);if(i>1){const r2=rows[i-2];dy=Math.max(dy,need(r2.T,T,xs-r2.xs)-(y-r2.y))}y+=Math.max(dy,1)}
+      if(y+T.h>Hpx)break;rows.push({T,y,xs})}
+    const P=types[0].P;let best={count:0};
+    for(let ph=0;ph<P;ph+=Math.max(1,Math.floor(P/48))){let cnt=0;for(const r of rows)for(const it of r.T.items){const w=PF[it.v].wpx,b=r.xs+it.x+ph;const k0=Math.ceil(-b/P),k1=Math.floor((Wpx-w-b)/P);if(k1>=k0)cnt+=k1-k0+1}
+      if(cnt>best.count)best={count:cnt,ph}}
+    return {count:best.count,ph:best.ph,rows,P}};
+  const tried={};let best=null;
+  groups.forEach((gr,gi)=>{
+    const A=vid(gr[0]),F=sh==='contour'?vid(gr[1]):A,sx=gi?' · girados 90°':'';
+    const pats=[];const UA=rowType([{v:A,x:0}],hsp(A,A));UA.key='U'+A;pats.push({fam:'u',types:[UA]});
+    if(sh==='contour'){const UF=rowType([{v:F,x:0}],UA.P);UF.key='U'+F;pats.push({fam:'r',types:[UA,UF]});
+      const d1=hsp(A,F),C=rowType([{v:A,x:0},{v:F,x:d1}],d1+hsp(F,A));C.key='C'+A+'_'+d1;pats.push({fam:'c',types:[C]})}
+    for(const p of pats){
+      const n=p.types.length,cands=p.types.map((T,i)=>{const N=p.types[(i+1)%n];let am=0,bm=Infinity;for(let bx=0;bx<T.P;bx++){const v=need(T,N,bx);if(v<bm){bm=v;am=bx}}return [...new Set([0,am,Math.round(T.P/2)])]});
+      const combos=n===1?cands[0].map(a=>[a]):cands[0].flatMap(a=>cands[1].map(b=>[a,b]));
+      for(const bxs of combos){const r=simulate(p.types,bxs);const straight=bxs.every(b=>b===0);
+        const fam=p.fam==='u'?(straight?'Grilla recta':sh==='round'?'Panal (filas desplazadas)':'Filas desplazadas'):p.fam==='r'?'Filas alternadas dadas vuelta':'Stickers alternados dados vuelta';
+        tried[fam]=Math.max(tried[fam]||0,r.count);
+        if(!best||r.count>best.count)best={...r,label:fam+sx}}}
+  });
+  // posiciones finales
+  const pl2=[];for(const r of best.rows)for(const it of r.T.items){const v=V[it.v],w=PF[it.v].wpx,b=r.xs+it.x+best.ph;
+    for(let k=Math.ceil(-b/best.P);b+k*best.P+w<=Wpx;k++)pl2.push({v,X:(b+k*best.P)*LR,Y:r.y*LR})}
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const p of pl2){x0=Math.min(x0,p.X);y0=Math.min(y0,p.Y);x1=Math.max(x1,p.X+p.v.w);y1=Math.max(y1,p.Y+p.v.h)}
+  const ox=SAFE.x0+(SAFE.x1-SAFE.x0-(x1-x0))/2-x0,oy=SAFE.y0+(SAFE.y1-SAFE.y0-(y1-y0))/2-y0;
+  const places=pl2.map(p=>{const tx=Math.round((p.X+ox-p.v.minx)*PPM)/PPM,ty=Math.round((p.Y+oy-p.v.miny)*PPM)/PPM;return {v:p.v,tx,ty}});
+  places.sort((a,b)=>a.ty-b.ty||a.tx-b.tx);
+  return {places,label:best.label,tried};
+}
+const tf=(p,[x,y])=>[x*p.v.c-y*p.v.s+p.tx,x*p.v.s+y*p.v.c+p.ty];
+function verify(pl,poly,places){
+  const polys=places.map(p=>poly.map(q=>tf(p,q)));let inside=true,minGap=Infinity;
+  for(const P of polys)for(const[x,y]of P)if(x<SAFE.x0-1e-6||x>SAFE.x1+1e-6||y<SAFE.y0-1e-6||y>SAFE.y1+1e-6)inside=false;
+  const bb=polys.map(P=>{let a=[Infinity,Infinity,-Infinity,-Infinity];for(const[x,y]of P){a[0]=Math.min(a[0],x);a[1]=Math.min(a[1],y);a[2]=Math.max(a[2],x);a[3]=Math.max(a[3],y)}return a});
+  const sd=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
+  for(let i=0;i<polys.length;i++)for(let j=i+1;j<polys.length;j++){const a=bb[i],b=bb[j];if(b[0]-a[2]>GAP+1||a[0]-b[2]>GAP+1||b[1]-a[3]>GAP+1||a[1]-b[3]>GAP+1)continue;
+    if(pl.shape==='round'){const D=pl.cut.w,ca=tf(places[i],[D/2,D/2]),cb=tf(places[j],[D/2,D/2]);minGap=Math.min(minGap,Math.hypot(ca[0]-cb[0],ca[1]-cb[1])-D);continue}
+    for(const[A,B]of[[polys[i],polys[j]],[polys[j],polys[i]]])for(const p of A){if(p[0]<bb[B===polys[i]?i:j][0]-GAP-1||p[0]>bb[B===polys[i]?i:j][2]+GAP+1)continue;for(let k=0;k<B.length;k++){const d=sd(p,B[k],B[(k+1)%B.length]);if(d<minGap)minGap=d}}}
+  return {inside,minGap};
+}
+
+/* ---------- salida ---------- */
+function drawSheet(s,marks,cuts){
+  const c=cv(210*s,297*s),g=ctx(c);g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';
+  const R=result;for(const p of R.places){g.save();g.translate(Math.round(p.tx*s),Math.round(p.ty*s));g.rotate(p.v.theta);g.drawImage(R.raster,0,0,R.raster.width/PPM*s,R.raster.height/PPM*s);g.restore()}
+  if(marks){g.fillStyle='#000';const r=(x,y,w,h)=>g.fillRect(Math.round(x*s),Math.round(y*s),Math.round(w*s),Math.round(h*s));
+    r(10,10,5,5);r(180,10,20,0.5);r(199.5,10,0.5,20);r(10,267,0.5,20);r(10,286.5,20,0.5)}
+  if(cuts){g.strokeStyle='#e00000';g.lineWidth=Math.max(1,0.25*s);g.lineJoin='round';
+    for(const p of R.places){g.beginPath();if(R.pl.shape==='round'){const D=R.pl.cut.w,[x,y]=tf(p,[D/2,D/2]);g.arc(x*s,y*s,D/2*s,0,7)}else R.poly.forEach((q,i)=>{const[x,y]=tf(p,q);i?g.lineTo(x*s,y*s):g.moveTo(x*s,y*s)});g.closePath();g.stroke()}}
+  return c;
+}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+async function png(c,dpi){
+  const blob=await new Promise(r=>c.toBlob(r,'image/png')),b=new Uint8Array(await blob.arrayBuffer()),ppm=Math.round(dpi/0.0254);
+  const ch=new Uint8Array(21),dv=new DataView(ch.buffer);dv.setUint32(0,9);ch.set([112,72,89,115],4);dv.setUint32(8,ppm);dv.setUint32(12,ppm);ch[16]=1;dv.setUint32(17,crc32(ch.subarray(4,17)));
+  const o=new Uint8Array(b.length+21);o.set(b.subarray(0,33));o.set(ch,33);o.set(b.subarray(33),54);return o;
+}
+function dxf(){
+  const R=result,o=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','4','9','$MEASUREMENT','70','1','9','$EXTMIN','10','0','20','0','9','$EXTMAX','10','210','20','297','0','ENDSEC',
+    '0','SECTION','2','TABLES','0','TABLE','2','LAYER','70','1','0','LAYER','2','CORTE','70','0','62','1','6','CONTINUOUS','0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES'];
+  let h=0x100;const f=v=>v.toFixed(3);
+  for(const p of R.places){if(R.pl.shape==='round'){const D=R.pl.cut.w,[x,y]=tf(p,[D/2,D/2]);o.push('0','CIRCLE','5',(h++).toString(16).toUpperCase(),'100','AcDbEntity','8','CORTE','100','AcDbCircle','10',f(x),'20',f(297-y),'30','0','40',f(D/2))}
+    else{const pts=R.poly.map(q=>tf(p,q));o.push('0','LWPOLYLINE','5',(h++).toString(16).toUpperCase(),'100','AcDbEntity','8','CORTE','100','AcDbPolyline','90',String(pts.length),'70','1');for(const[x,y]of pts)o.push('10',f(x),'20',f(297-y))}}
+  o.push('0','ENDSEC','0','EOF');return o.join('\r\n')+'\r\n';
+}
+function zip(files){
+  const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+  for(const f of files){const name=enc.encode(f.name),data=f.data,crc=crc32(data),h=new Uint8Array(30+name.length),v=new DataView(h.buffer);
+    v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x0800,true);v.setUint16(10,0,true);v.setUint16(12,0x5821,true);v.setUint32(14,crc,true);v.setUint32(18,data.length,true);v.setUint32(22,data.length,true);v.setUint16(26,name.length,true);h.set(name,30);
+    const c=new Uint8Array(46+name.length),w=new DataView(c.buffer);w.setUint32(0,0x02014b50,true);w.setUint16(4,20,true);w.setUint16(6,20,true);w.setUint16(8,0x0800,true);w.setUint16(14,0x5821,true);w.setUint32(16,crc,true);w.setUint32(20,data.length,true);w.setUint32(24,data.length,true);w.setUint16(28,name.length,true);w.setUint32(42,off,true);c.set(name,46);
+    parts.push(h,data);cd.push(c);off+=h.length+data.length}
+  const cs=cd.reduce((a,c)=>a+c.length,0),e=new Uint8Array(22),v=new DataView(e.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);v.setUint32(12,cs,true);v.setUint32(16,off,true);
+  return new Blob([...parts,...cd,e],{type:'application/zip'});
+}
+const base=()=>{const n=$('name').value.trim()||(src&&src.name)||'stickers';return n.replace(/\.[a-z0-9]{2,4}$/i,'').replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'_')||'stickers'};
+async function buildFiles(which){
+  const n=base(),out=[];
+  if(which.includes('sin')||which.includes('con')){const c=drawSheet(PPM,false,false);
+    if(which.includes('sin'))out.push({name:n+'_A4_sin_marcas.png',data:await png(c,300)});
+    if(which.includes('con')){const g=ctx(c);g.fillStyle='#000';const s=PPM,r=(x,y,w,h)=>g.fillRect(Math.round(x*s),Math.round(y*s),Math.round(w*s),Math.round(h*s));r(10,10,5,5);r(180,10,20,0.5);r(199.5,10,0.5,20);r(10,267,0.5,20);r(10,286.5,20,0.5);out.unshift({name:n+'_A4_con_marcas.png',data:await png(c,300)})}}
+  if(which.includes('dxf'))out.push({name:n+'_cortes.dxf',data:new TextEncoder().encode(dxf())});
+  if(which.includes('prev'))out.push({name:n+'_preview.png',data:await png(drawSheet(150/25.4,true,true),150)});
+  return out;
+}
+async function save(which){
+  if(!result)return;const btns=[...document.querySelectorAll('.dl button')];const msg=$('dlmsg');
+  if(!dl&&inClaude){msg.textContent='Las descargas no están disponibles en esta vista. Abrí la página en claude.ai con tu cuenta, o usá la versión independiente de la app.';return}
+  btns.forEach(b=>b.disabled=true);msg.textContent='Armando los archivos a 300 dpi…';await tick();
+  try{const files=await buildFiles(which);const data=which.length>1?zip(files):files[0].data;const name=which.length>1?base()+'_stickers.zip':files[0].name;
+    if(dl){msg.textContent='Confirmá la descarga…';await dl.save({filename:name,data})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}msg.textContent=`Listo: ${name}`+(which.length>1?' (adentro: '+files.map(f=>f.name).join(', ')+').':'.')}
+  catch(e){msg.textContent=e&&e.code==='declined'?'Descarga cancelada.':e&&e.code==='rate_limited'?'Esperá un momento y volvé a probar.':'No se pudo descargar: '+(e&&e.message||e)}
+  finally{btns.forEach(b=>b.disabled=false)}
+}
+
+/* ---------- interfaz ---------- */
+function opts(){return {shape:document.querySelector('input[name=shape]:checked').value,d:num($('d').value)&&num($('d').value)*10,w:num($('w').value)&&num($('w').value)*10,h:num($('h').value)&&num($('h').value)*10,
+  margin:Math.max(0,Math.min(10,num($('margin').value)??2.25)),border:$('border').value,enh:$('enh').value,tol:Math.max(150,Math.min(254,+$('tol').value||235))}}
+function fields(){const s=document.querySelector('input[name=shape]:checked').value;
+  $('fd').hidden=s!=='round';$('fh').hidden=s==='round'||s==='square';$('fw').hidden=s==='round';$('lw').textContent=s==='square'?'Lado (cm)':'Ancho (cm)';$('w').placeholder=s==='square'?'4':'auto';
+  $('hint').textContent={round:'Vacío: 4 cm de diámetro.',square:'Vacío: 4 cm de lado.',rect:'Con una medida alcanza: la otra sale de la proporción de la imagen. Con las dos, el corte respeta las dos y la imagen va centrada. Vacío: 4 cm de alto.',contour:'Medida de la línea de corte. Con una alcanza; con las dos, la imagen entra en esa caja sin deformarse. Vacío: 4 cm de alto.'}[s]}
+function remember(){try{const o={shape:document.querySelector('input[name=shape]:checked').value};['d','w','h','name','margin','border','enh','tol'].forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+function restore(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(!o)return;const r=document.querySelector(`input[name=shape][value="${o.shape}"]`);if(r)r.checked=true;['d','w','h','name','margin','border','enh','tol'].forEach(k=>{if(o[k]!=null)$(k).value=o[k]})}catch(e){}}
+function schedule(){clearTimeout(timer);timer=setTimeout(generate,350)}
+function li(ul,items){ul.replaceChildren(...items.map(t=>{const l=document.createElement('li');l.textContent=t;return l}))}
+async function generate(){
+  if(!src)return;const my=++run;const o=opts();fields();remember();
+  try{
+    status('Analizando la imagen…');await tick();
+    const key=src.name+'|'+src.w+'|'+o.tol;if(!anCache||anCache.key!==key||anCache.src!==src){anCache={key,src,an:await analyze(o.tol)}}const an=anCache.an;if(my!==run)return;
+    const pl=plan(o,an);
+    status('Preparando el sticker a 300 dpi…');await tick();
+    let art=await buildArt(an,pl,o);if(my!==run)return;
+    let poly,raster,extra=[];
+    if(pl.shape==='contour'){status('Siguiendo el contorno…');await tick();const bbox=P=>{let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const[x,y]of P){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}return {w:x1-x0,h:y1-y0}};
+      let ct=buildContour(art.canvas,pl,o.tol),bb=bbox(ct.poly);if(my!==run)return;
+      // el suavizado redondea puntas: ajusto la escala para que el corte mida lo pedido
+      const k=Math.min(pl.box.w/bb.w,pl.box.h/bb.h);
+      if(Math.abs(k-1)>0.002){pl.art.w*=k;pl.art.h*=k;art=await buildArt(an,pl,o);if(my!==run)return;ct=buildContour(art.canvas,pl,o.tol);bb=bbox(ct.poly)}
+      raster=ct.raster;poly=ct.poly;pl.cut=bb;
+      if(ct.comps>1&&ct.closed)extra.push(`La imagen tiene ${ct.comps} partes sueltas: las uní con un puente de ${fmt(ct.closed)} mm para que el corte sea una sola línea cerrada.`);
+      if(ct.hull)extra.push('Las partes de la imagen estaban muy separadas: el corte rodea todo el conjunto.');
+      extra.push(pl.off?'Corte a 1,5 mm por fuera del aro/marco, en blanco.':'Sangrado de 1 mm: el color del borde sigue 1 mm por fuera del corte.');
+    }else{
+      const W=pl.cut.w,H=pl.cut.h;raster=cv(W*PPM,H*PPM);const g=ctx(raster);g.save();g.beginPath();
+      if(pl.shape==='round'){g.arc(raster.width/2,raster.height/2,raster.width/2,0,7);const n=120,r=W/2/Math.cos(Math.PI/n);poly=Array.from({length:n},(_,i)=>[W/2+r*Math.cos(2*Math.PI*i/n),H/2+r*Math.sin(2*Math.PI*i/n)])}
+      else{g.rect(0,0,raster.width,raster.height);poly=[[0,0],[W,0],[W,H],[0,H]]}
+      g.clip();g.fillStyle='#fff';g.fill();g.imageSmoothingQuality='high';g.drawImage(art.canvas,pl.art.x*PPM,pl.art.y*PPM,pl.art.w*PPM,pl.art.h*PPM);g.restore();
+      extra.push(`Imagen centrada de ${fmt(pl.art.w/10,2)} × ${fmt(pl.art.h/10,2)} cm, con ${fmt(pl.margin,2)} mm de margen hasta el corte.`);
+      if(pl.border)extra.push(`Detecté un ${pl.border} propio en la imagen: queda ${fmt(Math.max(pl.margin,pl.shape==='round'?(W/2-pl.art.h*Math.max(an.rmaxN,0.5)):Math.min((W-pl.art.w)/2,(H-pl.art.h)/2)),1)} mm de blanco entre ese borde y el corte.`);
+    }
+    status('Buscando el mejor acomodo…');await tick();
+    const L=layout(pl,poly);if(my!==run)return;
+    result={pl,poly,raster,places:L.places,label:L.label,tried:L.tried};
+    const V=verify(pl,poly,L.places);
+    const pv=drawSheet(150/25.4,true,true),c=$('prev');c.width=pv.width;c.height=pv.height;c.getContext('2d').drawImage(pv,0,0);
+    $('count').textContent=L.places.length;
+    $('size').textContent=pl.shape==='round'?`stickers redondos de ${fmt(pl.cut.w/10,1)} cm de diámetro`:`stickers de ${fmt(pl.cut.w/10,2)} × ${fmt(pl.cut.h/10,2)} cm (ancho × alto)`;
+    $('pattern').textContent='Acomodo: '+L.label+'. Probé: '+Object.entries(L.tried).map(([k,v])=>`${k.toLowerCase()} ${v}`).join(' · ')+'.';
+    li($('facts'),[...extra,...art.notes,...art.changes,...(art.changes.length?['Los textos chicos se mejoran con el mismo proceso; si alguno sigue borroso, la app no puede reescribirlo con otra tipografía.']:[]),
+      `Separación mínima entre cortes: ${isFinite(V.minGap)?fmt(V.minGap,2)+' mm':'– (un solo sticker)'}. Todo dentro de la zona segura de 16–194 × 16–281 mm.`]);
+    const w=[...pl.warn];if(!V.inside)w.push('Atención: algún corte quedó fuera de la zona segura.');if(isFinite(V.minGap)&&V.minGap<GAP-0.05)w.push(`Atención: hay cortes a ${fmt(V.minGap,2)} mm, menos de 2,5 mm.`);li($('warns'),w);
+    $('n1').textContent=base()+'_A4_con_marcas.png';$('n2').textContent=base()+'_cortes.dxf';
+    status(`Listo: ${L.places.length} stickers en la hoja. Las líneas rojas son solo de la vista previa.`);
+    window.__res={count:L.places.length,cut:pl.cut,label:L.label,tried:L.tried,V,facts:[...extra,...art.notes,...art.changes],warn:w};
+  }catch(e){if(my===run){status(e.message||String(e),true);console.error(e)}}
+}
+async function loadFile(f){
+  if(!f)return;status('Abriendo '+f.name+'…');
+  try{const nm=f.name.replace(/\.[^.]+$/,'');let s;
+    if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name))s=await fromPDF(new Uint8Array(await f.arrayBuffer()),nm);
+    else if(/svg/i.test(f.type)||/\.svg$/i.test(f.name))s=await fromSVG(await f.text(),nm);
+    else{s=fromRaster(await loadImg(URL.createObjectURL(f)),nm);s.type=f.type}
+    src=s;anCache=null;$('fname').textContent=f.name;$('name').placeholder=base();generate();
+  }catch(e){status(e.message||'No pude abrir ese archivo.',true)}
+}
+restore();fields();
+$('file').addEventListener('change',e=>loadFile(e.target.files[0]));
+const dz=$('drop');dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');loadFile(e.dataTransfer.files[0])});
+$('form').addEventListener('input',e=>{if(e.target.id!=='file')schedule()});$('form').addEventListener('change',e=>{if(e.target.id!=='file')schedule()});$('form').addEventListener('submit',e=>e.preventDefault());
+$('bdxf').addEventListener('click',()=>save(['dxf']));$('bzip').addEventListener('click',()=>save(['con','sin','dxf','prev']));$('bwith').addEventListener('click',()=>save(['con']));$('bwo').addEventListener('click',()=>save(['sin']));$('bprev').addEventListener('click',()=>save(['prev']));
+src=sampleSource();$('fname').textContent='Imagen de ejemplo: subí la tuya';$('name').placeholder=base();generate();
+if(!inClaude){$('bdxf').hidden=false;$('dlmsg').textContent='El ZIP trae los 4 archivos juntos.'}
+if(inClaude)window.claude.use('downloads').then(x=>{dl=x;if(!x)$('dlmsg').textContent='Las descargas no están disponibles en esta vista.'}).catch(()=>{});
+window.__dbg={buildFiles,dxf,get result(){return result}};
+}
+</script>
+</body>
+</html>
