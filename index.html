@@ -653,7 +653,7 @@ async function generate(){
     items.forEach((it,k)=>{const el=document.querySelector(`[data-id="${it.id}"] .got`);if(el)el.textContent=`${per[k]} en la hoja`});
     const multi=items.length>1,d0=data[0],sz=d=>d.pl.shape==='round'?`${fmt(d.pl.cut.w/10,1)} cm de diámetro`:`${fmt(d.pl.cut.w/10,2)} × ${fmt(d.pl.cut.h/10,2)} cm`;
     $('count').textContent=places.length;
-    $('size').textContent=multi?(same?`stickers surtidos de ${sz(d0)}`:'stickers surtidos'):d0.pl.shape==='round'?`stickers redondos de ${sz(d0)}`:`stickers de ${sz(d0)} (ancho × alto)`;
+    $('size').textContent=multi?(same?`stickers surtidos de ${sz(d0)}`:'stickers surtidos'):d0.pl.shape==='round'?`stickers redondos de ${sz(d0)}`:`stickers de ${sz(d0)} (ancho × alto${d0.pl.shape==='contour'?', más el borde de 1 mm':''})`;
     $('pattern').textContent='Acomodo: '+label+'.'+(tried?' Probé: '+Object.entries(tried).map(([k,v])=>`${k.toLowerCase()} ${v}`).join(' · ')+'.':'');
     const facts=[];
     if(multi)facts.push('En la hoja: '+items.map((it,k)=>`${it.name} ${per[k]}`).join(' · ')+'.');
