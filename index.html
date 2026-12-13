@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hoja de stickers para Silhouette</title>
-<meta name="claude:search" content="Herramienta para armar una hoja A4 de stickers para imprimir y cortar con un plotter Silhouette. Se suben una o varias imágenes, PNG, JPG, SVG o PDF, con la cantidad de cada una para hojas surtidas, se elige forma redonda, cuadrada, rectangular o siguiendo el contorno, y la página acomoda la mayor cantidad posible con marcas de registro. Muestra la hoja con las líneas de corte en rojo y descarga los PNG a 300 dpi y el DXF de corte en un ZIP. Parecido a un generador de print and cut o de planchas de etiquetas.">
+<meta name="claude:search" content="Herramienta para armar una hoja A4 de stickers para imprimir y cortar con un plotter Silhouette. Se suben una o varias imágenes, PNG, JPG, SVG o PDF, con la cantidad de cada una para hojas surtidas, se elige forma redonda, cuadrada, rectangular o siguiendo el contorno, y la página acomoda la mayor cantidad posible con marcas de registro. Muestra la hoja armada y descarga dos PNG a 300 dpi, con y sin marcas de registro. Parecido a un generador de print and cut o de planchas de etiquetas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -75,7 +75,7 @@ button:disabled{opacity:.5;cursor:wait}
 <body>
 <header>
 <h1>Hoja de stickers para Silhouette</h1>
-<p>Subí una imagen o varias para una hoja surtida, elegí la forma y la medida: la hoja A4 se arma sola, con la mayor cantidad de stickers, las marcas de registro Tipo&nbsp;1 y el archivo de corte.</p>
+<p>Subí una imagen o varias para una hoja surtida, elegí la forma y la medida: la hoja A4 se arma sola, con la mayor cantidad de stickers y las marcas de registro Tipo&nbsp;1, lista para imprimir.</p>
 </header>
 <main>
 <form id="form" autocomplete="off">
@@ -132,24 +132,10 @@ button:disabled{opacity:.5;cursor:wait}
     <ul id="facts"></ul>
     <ul class="warn" id="warns"></ul>
     <div class="dl">
-      <button type="button" class="main" id="bzip">Descargar los 4 archivos (.zip)</button>
-      <button type="button" id="bwith">PNG con marcas</button>
+      <button type="button" class="main" id="bwith">PNG con marcas</button>
       <button type="button" id="bwo">PNG sin marcas</button>
-      <button type="button" id="bprev">Vista previa</button>
-      <button type="button" id="bdxf" hidden>DXF de corte</button>
     </div>
-    <p id="dlmsg">El DXF de corte viene dentro del ZIP.</p>
-  </div>
-  <div class="steps">
-    <h2>En Silhouette Studio</h2>
-    <ol>
-      <li>Diseño de página: tamaño <b>A4</b> (210 × 297 mm).</li>
-      <li>Marcas de registro: estilo <b>Tipo 1</b> (Cameo/Portrait), largo <b>20 mm</b>, grosor <b>0,5 mm</b>, margen interior (inset) <b>10 mm</b>. Si importás el PNG con marcas, las de Studio caen justo encima de las impresas.</li>
-      <li>Importá <code id="n1">stickers_A4_con_marcas.png</code> (o el sin marcas) y en Transformar ponele <b>210 × 297 mm</b> en la posición <b>X 0, Y 0</b>. Ese sí va en 0, 0 porque ocupa la hoja entera.</li>
-      <li>Importá <code id="n2">stickers_cortes.dxf</code>. Studio lo acomoda según sus propias líneas, no según la hoja, así que <b>no va en 0, 0</b>: seleccionalo entero y en Transformar → Posición poné <b>X <span id="dx">–</span> mm, Y <span id="dy">–</span> mm</b> (con el candado de proporción puesto, tiene que medir <b><span id="dwh">–</span> mm</b>). Ahí cae justo sobre los stickers. Si la imagen quedó con línea de corte propia, sacásela (en Enviar: “Sin corte” para la imagen).</li>
-      <li>Imprimí <b>al 100 %</b>, sin “ajustar a la página”.</li>
-      <li>En Enviar elegí el material y cortá <b>solo las líneas del DXF</b>.</li>
-    </ol>
+    <p id="dlmsg">Hoja A4 a 300 dpi: con marcas de registro o sin marcas.</p>
   </div>
 </section>
 <script>
@@ -447,10 +433,11 @@ function buildContour(art,pl,tol){
 function makeVariant(poly,theta,id){const c=Math.round(Math.cos(theta)),s=Math.round(Math.sin(theta));const P=poly.map(([x,y])=>[x*c-y*s,x*s+y*c]);
   let minx=Infinity,miny=Infinity,maxx=-Infinity,maxy=-Infinity;for(const[x,y]of P){minx=Math.min(minx,x);miny=Math.min(miny,y);maxx=Math.max(maxx,x);maxy=Math.max(maxy,y)}
   return {id,theta,c,s,minx,miny,w:maxx-minx,h:maxy-miny,pts:P.map(([x,y])=>[x-minx,y-miny])}}
-function profile(v){
-  const pad=Math.ceil((GAP+LR)/LR)+2,wpx=Math.ceil(v.w/LR),hpx=Math.ceil(v.h/LR),W=wpx+2*pad+1,H=hpx+2*pad+1;
+const gapOf=sh=>sh==='contour'?GAP+2*BLEED:GAP;
+function profile(v,gap=GAP){
+  const pad=Math.ceil((gap+LR)/LR)+2,wpx=Math.ceil(v.w/LR),hpx=Math.ceil(v.h/LR),W=wpx+2*pad+1,H=hpx+2*pad+1;
   const mk=dil=>{const c=cv(W,H),g=ctx(c);g.setTransform(1/LR,0,0,1/LR,pad,pad);g.beginPath();v.pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();
-    if(dil){g.lineJoin='round';g.lineWidth=2*(GAP+LR);g.stroke()}const d=g.getImageData(0,0,W,H).data,m=new Uint8Array(W*H);for(let i=0;i<W*H;i++)m[i]=d[i*4+3]>0?1:0;return m};
+    if(dil){g.lineJoin='round';g.lineWidth=2*(gap+LR);g.stroke()}const d=g.getImageData(0,0,W,H).data,m=new Uint8Array(W*H);for(let i=0;i<W*H;i++)m[i]=d[i*4+3]>0?1:0;return m};
   const S=mk(0),Dm=mk(1),I=Infinity;
   const top=new Float64Array(W).fill(I),bot=new Float64Array(W).fill(-I),botD=new Float64Array(W).fill(-I),topD=new Float64Array(W).fill(I),left=new Float64Array(H).fill(I),rightD=new Float64Array(H).fill(-I);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(S[i]){top[x]=Math.min(top[x],y-pad);bot[x]=Math.max(bot[x],y-pad);left[y]=Math.min(left[y],x-pad)}if(Dm[i]){botD[x]=Math.max(botD[x],y-pad);topD[x]=Math.min(topD[x],y-pad);rightD[y]=Math.max(rightD[y],x-pad)}}
@@ -459,7 +446,7 @@ function profile(v){
 function layout(pl,poly){
   const sh=pl.shape,inset=sh==='contour'?BLEED:0,Wpx=Math.floor((SAFE.x1-SAFE.x0-2*inset-0.2)/LR),Hpx=Math.floor((SAFE.y1-SAFE.y0-2*inset-0.2)/LR);
   const groups=sh==='round'||sh==='square'?[[0,Math.PI]]:[[0,Math.PI],[Math.PI/2,3*Math.PI/2]];
-  const V=[],PF=[];const vid=t=>{let i=V.findIndex(v=>Math.abs(v.theta-t)<1e-9);if(i<0){i=V.length;V.push(makeVariant(poly,t,i));PF.push(profile(V[i]))}return i};
+  const V=[],PF=[];const vid=t=>{let i=V.findIndex(v=>Math.abs(v.theta-t)<1e-9);if(i<0){i=V.length;V.push(makeVariant(poly,t,i));PF.push(profile(V[i],gapOf(sh)))}return i};
   const hsp=(a,b)=>{const P=PF[a],Q=PF[b];let m=-Infinity;for(let y=0;y<P.H;y++)if(isFinite(P.rightD[y])&&isFinite(Q.left[y]))m=Math.max(m,P.rightD[y]-Q.left[y]);return m+1};
   const rowType=(items,P)=>{const bd=new Float64Array(P).fill(-Infinity),tp=new Float64Array(P).fill(Infinity);
     for(const it of items){const f=PF[it.v];for(let i=0;i<f.W;i++){const k=mod(i-f.pad+it.x,P);if(f.botD[i]>bd[k])bd[k]=f.botD[i];if(f.top[i]<tp[k])tp[k]=f.top[i]}}
@@ -592,7 +579,7 @@ async function processItem(it,o,my){
     raster=ct.raster;poly=ct.poly;pl.cut=bb;
     if(ct.comps>1&&ct.closed)extra.push(`La imagen tiene ${ct.comps} partes sueltas: las uní con un puente de ${fmt(ct.closed)} mm para que el corte sea una sola línea cerrada.`);
     if(ct.hull)extra.push('Las partes de la imagen estaban muy separadas: el corte rodea todo el conjunto.');
-    extra.push(pl.off?'Corte a 1,5 mm por fuera del aro/marco, en blanco.':'Sangrado de 1 mm: el color del borde sigue 1 mm por fuera del corte.');
+    extra.push(pl.off?'Corte a 1,5 mm por fuera del aro/marco, en blanco.':'Borde de 1 mm del mismo color de la orilla de la figura, para que no quede blanco si el corte se corre un poco.');
   }else{
     const W=pl.cut.w,H=pl.cut.h;raster=cv(W*PPM,H*PPM);const g=ctx(raster);g.save();g.beginPath();
     if(pl.shape==='round'){g.arc(raster.width/2,raster.height/2,raster.width/2,0,7);const n=120,r=W/2/Math.cos(Math.PI/n);poly=Array.from({length:n},(_,i)=>[W/2+r*Math.cos(2*Math.PI*i/n),H/2+r*Math.sin(2*Math.PI*i/n)])}
@@ -617,7 +604,7 @@ function assign(n,qs){
 function skyline(data,qs){
   const sh=data[0].pl.shape,inset=sh==='contour'?BLEED:0,Wpx=Math.floor((SAFE.x1-SAFE.x0-2*inset-0.2)/LR),Hpx=Math.floor((SAFE.y1-SAFE.y0-2*inset-0.2)/LR);
   const angs=sh==='contour'?[0,Math.PI/2,Math.PI,3*Math.PI/2]:sh==='rect'?[0,Math.PI/2]:[0];
-  const kinds=data.map(d=>angs.map((t,i)=>{const v=makeVariant(d.poly,t,i);return {v,pf:profile(v)}}));
+  const kinds=data.map(d=>angs.map((t,i)=>{const v=makeVariant(d.poly,t,i);return {v,pf:profile(v,gapOf(sh))}}));
   const Hs=new Float64Array(Wpx).fill(-Infinity),placed=[];
   const tryPlace=k=>{let best=null;
     for(const {v,pf} of kinds[k]){for(let x=0;x+pf.wpx<=Wpx;x++){let y=0;for(let i=0;i<pf.W;i++){const c=x+i-pf.pad;if(c<0||c>=Wpx||!isFinite(pf.topD[i]))continue;const need=Hs[c]-pf.topD[i]+1;if(need>y)y=need}
@@ -633,6 +620,18 @@ function skyline(data,qs){
   const ox=SAFE.x0+(SAFE.x1-SAFE.x0-(x1-x0))/2-x0,oy=SAFE.y0+(SAFE.y1-SAFE.y0-(y1-y0))/2-y0;
   return {places:placed.map(p=>({v:p.v,tx:Math.round((p.X+ox-p.v.minx)*PPM)/PPM,ty:Math.round((p.Y+oy-p.v.miny)*PPM)/PPM,it:data[p.k],k:p.k}))};
 }
+// reparte los stickers en toda la zona: separa filas y columnas sin cambiar el acomodo
+function spread(places,inset,need){
+  const zx0=SAFE.x0+inset,zx1=SAFE.x1-inset,zy0=SAFE.y0+inset,zy1=SAFE.y1-inset,Cx=(zx0+zx1)/2,Cy=(zy0+zy1)/2;
+  const bb=places.map(p=>{let a=[Infinity,Infinity,-Infinity,-Infinity];for(const q of p.it.poly){const[x,y]=tf(p,q);a=[Math.min(a[0],x),Math.min(a[1],y),Math.max(a[2],x),Math.max(a[3],y)]}return a});
+  const lim=(c0,c1,z0,z1,C)=>{let m=Infinity;bb.forEach(b=>{const c=(b[c0]+b[c1])/2,h=(b[c1]-b[c0])/2;if(c>C+1e-6)m=Math.min(m,(z1-h-C)/(c-C));else if(c<C-1e-6)m=Math.min(m,(C-z0-h)/(C-c))});return isFinite(m)?Math.max(1,m):1};
+  const sx=lim(0,2,zx0,zx1,Cx),sy=lim(1,3,zy0,zy1,Cy);
+  const apply=(kx,ky)=>places.map((p,i)=>{const b=bb[i],cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,dx=Cx+(cx-Cx)*kx-cx,dy=Cy+(cy-Cy)*ky-cy;return {...p,tx:Math.round((p.tx+dx)*PPM)/PPM,ty:Math.round((p.ty+dy)*PPM)/PPM}});
+  const ok=P=>{const V=verify(P);return V.inside&&(!isFinite(V.minGap)||V.minGap>=need-0.02)};
+  for(const [kx,ky] of [[sx,sy],[Math.min(sx,sy),Math.min(sx,sy)]]){if(kx<=1.0005&&ky<=1.0005)continue;let P=apply(kx,ky);if(ok(P))return P;
+    let lo=0,hi=1;for(let i=0;i<14;i++){const t=(lo+hi)/2,Q=apply(1+(kx-1)*t,1+(ky-1)*t);if(ok(Q)){lo=t;P=Q}else hi=t}if(lo>0)return P}
+  return null;
+}
 async function generate(){
   if(!items.length)return;const my=++run;const o=opts();fields();remember();
   try{
@@ -645,10 +644,10 @@ async function generate(){
     let places,label,tried=null;
     if(same){const L=layout(data[0].pl,data[0].poly);if(my!==run)return;const who=assign(L.places.length,qs);places=who.map((k,j)=>({...L.places[j],it:data[k],k}));label=L.label;tried=L.tried}
     else{const L=skyline(data,qs);if(my!==run)return;places=L.places;label='Encastre de stickers de distinto tamaño (cada uno baja lo más que puede, girando cuando conviene)'}
+    const sh0=data[0].pl.shape,need=gapOf(sh0);let spreadDone=false;
+    if(sh0==='contour'&&places.length>1){const sp=spread(places,BLEED,need);if(sp){places=sp;spreadDone=true}}
     result={places};
     const V=verify(places);
-    let cb=[Infinity,Infinity,-Infinity,-Infinity];for(const p of places){const pl=p.it.pl;if(pl.shape==='round'){const[x,y]=tf(p,[pl.cut.w/2,pl.cut.w/2]),r=pl.cut.w/2;cb=[Math.min(cb[0],x-r),Math.min(cb[1],y-r),Math.max(cb[2],x+r),Math.max(cb[3],y+r)]}else for(const q of p.it.poly){const[x,y]=tf(p,q);cb=[Math.min(cb[0],x),Math.min(cb[1],y),Math.max(cb[2],x),Math.max(cb[3],y)]}}
-    const f2=v=>fmt(Math.round(v*100)/100,2);if(places.length){$('dx').textContent=f2(cb[0]);$('dy').textContent=f2(cb[1]);$('dwh').textContent=f2(cb[2]-cb[0])+' × '+f2(cb[3]-cb[1])}
     const pv=drawSheet(150/25.4,true,true),c=$('prev');c.width=pv.width;c.height=pv.height;c.getContext('2d').drawImage(pv,0,0);
     const per=items.map((_,k)=>places.filter(p=>p.k===k).length);
     items.forEach((it,k)=>{const el=document.querySelector(`[data-id="${it.id}"] .got`);if(el)el.textContent=`${per[k]} en la hoja`});
@@ -660,15 +659,16 @@ async function generate(){
     if(multi)facts.push('En la hoja: '+items.map((it,k)=>`${it.name} ${per[k]}`).join(' · ')+'.');
     data.forEach((d,k)=>{const pre=multi?d.name+': ':'';if(multi&&!same)facts.push(pre+sz(d)+'.');d.facts.forEach(f=>facts.push(pre+f))});
     if(data.some(d=>d.enhanced))facts.push('Los textos chicos se mejoran con el mismo proceso; si alguno sigue borroso, la app no puede reescribirlo con otra tipografía.');
-    if(places.length)facts.push(`Posición del DXF en Silhouette Studio: X ${f2(cb[0])} mm, Y ${f2(cb[1])} mm (el conjunto de cortes mide ${f2(cb[2]-cb[0])} × ${f2(cb[3]-cb[1])} mm).`);
-    facts.push(`Separación mínima entre cortes: ${isFinite(V.minGap)?fmt(V.minGap,2)+' mm':'– (un solo sticker)'}. Todo dentro de la zona segura de 16–194 × 16–281 mm.`);
+    if(spreadDone)facts.push('Los stickers quedan repartidos en toda la zona de las marcas, lo más separados posible.');
+    const sepTxt=sh0==='contour'?'entre figuras (contando su borde de 1 mm)':'entre stickers';const sepV=V.minGap-(sh0==='contour'?2*BLEED:0);
+    facts.push(`Separación mínima ${sepTxt}: ${isFinite(V.minGap)?fmt(sepV,1)+' mm':'– (un solo sticker)'}. Todo dentro de la zona de las marcas de registro.`);
     li($('facts'),facts);
     const w=[];data.forEach(d=>d.pl.warn.forEach(x=>w.push((multi?d.name+': ':'')+x)));
     qs.forEach((q,k)=>{if(q!=null&&per[k]<q)w.push(`${items[k].name}: pediste ${q}, entraron ${per[k]}.`)});
     if(openErr.length)w.push('No pude abrir: '+openErr.join(', ')+'.');
-    if(!V.inside)w.push('Atención: algún corte quedó fuera de la zona segura.');if(isFinite(V.minGap)&&V.minGap<GAP-0.05)w.push(`Atención: hay cortes a ${fmt(V.minGap,2)} mm, menos de 2,5 mm.`);li($('warns'),w);
-    $('n1').textContent=base()+'_A4_con_marcas.png';$('n2').textContent=base()+'_cortes.dxf';$('name').placeholder=base();
-    status(places.length?`Listo: ${places.length} stickers en la hoja. Las líneas rojas son solo de la vista previa.`:'No entró ningún sticker: revisá las cantidades o la medida.',!places.length);
+    if(!V.inside)w.push('Atención: algún corte quedó fuera de la zona segura.');if(isFinite(V.minGap)&&V.minGap<need-0.05)w.push(`Atención: hay stickers a ${fmt(sepV,1)} mm, menos de 2,5 mm.`);li($('warns'),w);
+    $('name').placeholder=base();
+    status(places.length?`Listo: ${places.length} stickers en la hoja. Las líneas rojas marcan el contorno de cada sticker y no se imprimen.`:'No entró ningún sticker: revisá las cantidades o la medida.',!places.length);
     window.__res={count:places.length,per,cut:d0.pl.cut,label,tried,V,facts,warn:w};
   }catch(e){if(my===run){status(e.message||String(e),true);console.error(e)}}
 }
@@ -702,9 +702,8 @@ $('file').addEventListener('change',e=>addFiles(e.target.files));
 const dz=$('drop');dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
 dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');addFiles(e.dataTransfer.files)});
 $('form').addEventListener('input',e=>{if(e.target.id!=='file')schedule()});$('form').addEventListener('change',e=>{if(e.target.id!=='file')schedule()});$('form').addEventListener('submit',e=>e.preventDefault());
-$('bdxf').addEventListener('click',()=>save(['dxf']));$('bzip').addEventListener('click',()=>save(['con','sin','dxf','prev']));$('bwith').addEventListener('click',()=>save(['con']));$('bwo').addEventListener('click',()=>save(['sin']));$('bprev').addEventListener('click',()=>save(['prev']));
+$('bwith').addEventListener('click',()=>save(['con']));$('bwo').addEventListener('click',()=>save(['sin']));
 items=[sampleItem()];renderItems();$('name').placeholder=base();generate();
-if(!inClaude){$('bdxf').hidden=false;$('dlmsg').textContent='El ZIP trae los 4 archivos juntos.'}
 if(inClaude)window.claude.use('downloads').then(x=>{dl=x;if(!x)$('dlmsg').textContent='Las descargas no están disponibles en esta vista.'}).catch(()=>{});
 window.__dbg={buildFiles,dxf,get result(){return result}};
 }
