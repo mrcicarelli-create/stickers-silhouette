@@ -42,6 +42,7 @@ legend,label.f>span{font-weight:600;font-size:14px;margin-bottom:6px;display:blo
 .seg input:checked+span{border-color:var(--acc);background:var(--acc);color:#fff}
 .seg input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
 .dims{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px}
+input[type=color]{width:100%;min-height:44px;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
 input[type=text],input[type=number],select{width:100%;min-height:44px;font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}
@@ -104,6 +105,9 @@ button:disabled{opacity:.5;cursor:wait}
       <label class="f" id="fw"><span id="lw">Ancho (cm)</span><input type="text" inputmode="decimal" id="w" placeholder="auto"></label>
       <label class="f" id="fh"><span>Alto (cm)</span><input type="text" inputmode="decimal" id="h" placeholder="4"></label>
       <label class="f" id="fr"><span>Puntas redondeadas (mm)</span><input type="text" inputmode="decimal" id="rad" placeholder="0 = rectas"></label>
+      <label class="f" id="fbw"><span>Borde (mm)</span><input type="text" inputmode="decimal" id="bw" placeholder="1"></label>
+      <label class="f" id="fbc"><span>Color del borde</span><select id="bc"><option value="edge">Color de la orilla</option><option value="white">Blanco</option><option value="custom">Elegir color</option></select></label>
+      <label class="f" id="fcol"><span>Color</span><input type="color" id="bcol" value="#000000"></label>
     </div>
     <p class="hint" id="hint"></p>
   </div>
@@ -116,7 +120,7 @@ button:disabled{opacity:.5;cursor:wait}
       <label class="f"><span>Mejorar imagen</span><select id="enh"><option value="auto">Si hace falta</option><option value="si">Siempre</option><option value="no">Nunca</option></select></label>
       <label class="f"><span>Fondo: blanco desde</span><input type="number" id="tol" value="235" min="150" max="254"></label>
     </div>
-    <p class="hint">Margen: espacio entre la imagen y el corte en redondo, cuadrado y rectangular. En forma original, “Tiene aro o marco” corta a 1,5&nbsp;mm por fuera del borde, en blanco. “Fondo” es el brillo a partir del cual un color cuenta como fondo blanco (0 a 255).</p>
+    <p class="hint">Margen: espacio entre la imagen y el corte en redondo, cuadrado y rectangular. “Fondo” es el brillo a partir del cual un color cuenta como fondo blanco (0 a 255).</p>
   </details>
 </form>
 <section class="sheet" aria-label="Vista previa de la hoja">
@@ -312,7 +316,7 @@ function plan(o,an){
     else if(o.w){const aw=o.w-2*m;art={w:aw,h:aw/ar};cut={w:o.w,h:art.h+2*m}}
     else{const H=o.h||40,ah=H-2*m;art={w:ah*ar,h:ah};cut={w:art.w+2*m,h:H}}
   }else{
-    off=o.border==='si'?1.5:0;
+    off=o.bw;
     if(o.w&&o.h){art=fit(o.w-2*off,o.h-2*off);cut={w:art.w+2*off,h:art.h+2*off};
       if(Math.abs(cut.w-o.w)>0.3||Math.abs(cut.h-o.h)>0.3)warn.push(`Pediste ${fmt(o.w/10,2)} × ${fmt(o.h/10,2)} cm, pero esa caja no tiene la proporción de la imagen: para no deformarla, el sticker queda de ${fmt(cut.w/10,2)} × ${fmt(cut.h/10,2)} cm.`)}
     else if(o.w){art={w:o.w-2*off,h:(o.w-2*off)/ar};cut={w:o.w,h:art.h+2*off}}
@@ -329,10 +333,10 @@ function plan(o,an){
     if(!fits(1)){let lo=0.2,hi=1;for(let i=0;i<24;i++){const mid=(lo+hi)/2;if(fits(mid))lo=mid;else hi=mid}shrink=lo;art.w*=lo;art.h*=lo;art.x=(cut.w-art.w)/2;art.y=(cut.h-art.h)/2}}
   const box=sh!=='contour'?null:o.w&&o.h?{w:o.w,h:o.h}:o.w?{w:cut.w,h:Infinity}:{w:Infinity,h:cut.h};
   if(art.w<3||art.h<3)throw new Error('Con esa medida y el margen, la imagen queda de menos de 3 mm. Probá un tamaño mayor.');
-  const SW=SAFE.x1-SAFE.x0-(sh==='contour'?2*BLEED:0),SH=SAFE.y1-SAFE.y0-(sh==='contour'?2*BLEED:0);
+  const SW=SAFE.x1-SAFE.x0,SH=SAFE.y1-SAFE.y0;
   const rot=sh==='rect'||sh==='contour';
   if(!((cut.w<=SW&&cut.h<=SH)||(rot&&cut.h<=SW&&cut.w<=SH)))throw new Error(`Un sticker de ${fmt(cut.w/10)} × ${fmt(cut.h/10)} cm no entra en la zona segura de la hoja (${fmt(SW/10)} × ${fmt(SH/10)} cm).`);
-  return {shape:sh,cut,art,box,rad,shrink,margin:m,border:bord?(an.border||'borde'):null,off,warn};
+  return {shape:sh,cut,art,box,rad,shrink,bc:o.bc,bcol:o.bcol,margin:m,border:bord?(an.border||'borde'):null,off,warn};
 }
 
 /* ---------- mejora de imagen ---------- */
@@ -401,7 +405,7 @@ async function buildArt(an,pl,o){
 
 /* ---------- corte por contorno ---------- */
 function buildContour(art,pl,tol){
-  const pad=Math.ceil((8+BLEED+pl.off)*PPM)+6,W=art.width+2*pad,H=art.height+2*pad,c=cv(W,H),g=ctx(c);
+  const pad=Math.ceil((8+pl.off)*PPM)+6,W=art.width+2*pad,H=art.height+2*pad,c=cv(W,H),g=ctx(c);
   g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(art,pad,pad);
   const id=g.getImageData(0,0,W,H),d=id.data,bg=bgFlood(d,W,H,tol);let M=new Uint8Array(W*H);for(let i=0;i<W*H;i++)M[i]=bg[i]?0:1;
   let {L,sizes}=labels(M,W,H);const minA=Math.max(6,Math.round(0.05*PPM*PPM));
@@ -416,15 +420,16 @@ function buildContour(art,pl,tol){
       for(const p of pts){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
       for(let i=pts.length-1;i>=0;i--){const p=pts[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
       const h=cv(W,H),q=ctx(h);q.beginPath();lo.concat(up).forEach((p,i)=>i?q.lineTo(p[0],p[1]):q.moveTo(p[0],p[1]));q.fill();const hd=q.getImageData(0,0,W,H).data;for(let i=0;i<W*H;i++)M[i]=hd[i*4+3]>127?1:0}}
-  if(pl.off)M=dilate(M,W,H,pl.off*PPM);
+  const MA=M;if(pl.off>0)M=dilate(M,W,H,pl.off*PPM);
   let loop=trace(M,W,H);
   loop=loop.map((p,i)=>{const a=loop[(i-1+loop.length)%loop.length],b=loop[(i+1)%loop.length];return[(a[0]+2*p[0]+b[0])/4,(a[1]+2*p[1]+b[1])/4]});
   loop=rdp(loop,0.35);
-  // sangrado: colores de adentro se estiran hacia afuera
-  const Din=distTo(M,W,H,0),Dout=distTo(M,W,H,1),reach=BLEED*PPM+1.5,seed=pl.off?0:1.5;
+  // relleno: el logo con sus colores; el borde con el color de la orilla, blanco o el color elegido
+  const DinA=distTo(MA,W,H,0),edge=pl.bc!=='white'&&pl.bc!=='custom';
   const out=new Uint8ClampedArray(W*H*4),st=new Int32Array(W*H);let sp=0,hd=0;const done=new Uint8Array(W*H);
-  for(let i=0;i<W*H;i++)if(M[i]&&Din[i]>seed){done[i]=1;out.set(d.subarray(i*4,i*4+3),i*4);out[i*4+3]=255;st[sp++]=i}
-  while(hd<sp){const i=st[hd++],x=i%W;for(const j of [x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W]){if(j<0||j>=W*H||done[j])continue;if(!(M[j]||Dout[j]<=reach))continue;done[j]=1;out[j*4]=out[i*4];out[j*4+1]=out[i*4+1];out[j*4+2]=out[i*4+2];out[j*4+3]=255;st[sp++]=j}}
+  for(let i=0;i<W*H;i++)if(MA[i]&&DinA[i]>1.5){done[i]=1;out.set(d.subarray(i*4,i*4+3),i*4);out[i*4+3]=255;st[sp++]=i}
+  while(hd<sp){const i=st[hd++],x=i%W;for(const j of [x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W]){if(j<0||j>=W*H||done[j])continue;if(!(MA[j]||(edge&&M[j])))continue;done[j]=1;out[j*4]=out[i*4];out[j*4+1]=out[i*4+1];out[j*4+2]=out[i*4+2];out[j*4+3]=255;st[sp++]=j}}
+  if(!edge){const hx=pl.bc==='white'?'#ffffff':pl.bcol||'#000000',cr=[1,3,5].map(k=>parseInt(hx.slice(k,k+2),16));for(let i=0;i<W*H;i++)if(M[i]&&!done[i]){out[i*4]=cr[0];out[i*4+1]=cr[1];out[i*4+2]=cr[2];out[i*4+3]=255}}
   const R=cv(W,H);ctx(R).putImageData(new ImageData(out,W,H),0,0);
   return {raster:R,poly:loop.map(([x,y])=>[x/PPM,y/PPM]),closed,hull,comps};
 }
@@ -433,7 +438,7 @@ function buildContour(art,pl,tol){
 function makeVariant(poly,theta,id){const c=Math.round(Math.cos(theta)),s=Math.round(Math.sin(theta));const P=poly.map(([x,y])=>[x*c-y*s,x*s+y*c]);
   let minx=Infinity,miny=Infinity,maxx=-Infinity,maxy=-Infinity;for(const[x,y]of P){minx=Math.min(minx,x);miny=Math.min(miny,y);maxx=Math.max(maxx,x);maxy=Math.max(maxy,y)}
   return {id,theta,c,s,minx,miny,w:maxx-minx,h:maxy-miny,pts:P.map(([x,y])=>[x-minx,y-miny])}}
-const gapOf=sh=>sh==='contour'?GAP+2*BLEED:GAP;
+const gapOf=()=>GAP;
 function profile(v,gap=GAP){
   const pad=Math.ceil((gap+LR)/LR)+2,wpx=Math.ceil(v.w/LR),hpx=Math.ceil(v.h/LR),W=wpx+2*pad+1,H=hpx+2*pad+1;
   const mk=dil=>{const c=cv(W,H),g=ctx(c);g.setTransform(1/LR,0,0,1/LR,pad,pad);g.beginPath();v.pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();
@@ -444,7 +449,7 @@ function profile(v,gap=GAP){
   return {pad,W,H,wpx,hpx,top,bot,botD,topD,left,rightD};
 }
 function layout(pl,poly){
-  const sh=pl.shape,inset=sh==='contour'?BLEED:0,Wpx=Math.floor((SAFE.x1-SAFE.x0-2*inset-0.2)/LR),Hpx=Math.floor((SAFE.y1-SAFE.y0-2*inset-0.2)/LR);
+  const sh=pl.shape,inset=0,Wpx=Math.floor((SAFE.x1-SAFE.x0-2*inset-0.2)/LR),Hpx=Math.floor((SAFE.y1-SAFE.y0-2*inset-0.2)/LR);
   const groups=sh==='round'||sh==='square'?[[0,Math.PI]]:[[0,Math.PI],[Math.PI/2,3*Math.PI/2]];
   const V=[],PF=[];const vid=t=>{let i=V.findIndex(v=>Math.abs(v.theta-t)<1e-9);if(i<0){i=V.length;V.push(makeVariant(poly,t,i));PF.push(profile(V[i],gapOf(sh)))}return i};
   const hsp=(a,b)=>{const P=PF[a],Q=PF[b];let m=-Infinity;for(let y=0;y<P.H;y++)if(isFinite(P.rightD[y])&&isFinite(Q.left[y]))m=Math.max(m,P.rightD[y]-Q.left[y]);return m+1};
@@ -554,12 +559,12 @@ async function save(which){
 
 /* ---------- interfaz ---------- */
 function opts(){return {shape:document.querySelector('input[name=shape]:checked').value,d:num($('d').value)&&num($('d').value)*10,w:num($('w').value)&&num($('w').value)*10,h:num($('h').value)&&num($('h').value)*10,
-  margin:Math.max(0,Math.min(10,num($('margin').value)??2.25)),rad:num($('rad').value)||0,border:$('border').value,enh:$('enh').value,tol:Math.max(150,Math.min(254,+$('tol').value||235))}}
+  margin:Math.max(0,Math.min(10,num($('margin').value)??2.25)),rad:num($('rad').value)||0,bw:(()=>{const v=parseFloat(String($('bw').value).replace(',','.'));return isFinite(v)&&v>=0?Math.min(10,v):1})(),bc:$('bc').value,bcol:$('bcol').value,border:$('border').value,enh:$('enh').value,tol:Math.max(150,Math.min(254,+$('tol').value||235))}}
 function fields(){const s=document.querySelector('input[name=shape]:checked').value;
-  $('fd').hidden=s!=='round';$('fh').hidden=s==='round'||s==='square';$('fw').hidden=s==='round';$('fr').hidden=s!=='square'&&s!=='rect';$('lw').textContent=s==='square'?'Lado (cm)':'Ancho (cm)';$('w').placeholder=s==='square'?'4':'auto';
-  $('hint').textContent={round:'Vacío: 4 cm de diámetro.',square:'Vacío: 4 cm de lado.',rect:'Con una medida alcanza: la otra sale de la proporción de la imagen. Con las dos, el corte respeta las dos y la imagen va centrada. Vacío: 4 cm de alto.',contour:'Medida de la línea de corte. Con una alcanza; con las dos, la imagen entra en esa caja sin deformarse. Vacío: 4 cm de alto.'}[s]}
-function remember(){try{const o={shape:document.querySelector('input[name=shape]:checked').value};['d','w','h','rad','name','margin','border','enh','tol'].forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
-function restore(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(!o)return;const r=document.querySelector(`input[name=shape][value="${o.shape}"]`);if(r)r.checked=true;['d','w','h','rad','name','margin','border','enh','tol'].forEach(k=>{if(o[k]!=null)$(k).value=o[k]})}catch(e){}}
+  $('fd').hidden=s!=='round';$('fh').hidden=s==='round'||s==='square';$('fw').hidden=s==='round';$('fr').hidden=s!=='square'&&s!=='rect';$('fbw').hidden=$('fbc').hidden=s!=='contour';$('fcol').hidden=s!=='contour'||$('bc').value!=='custom';$('lw').textContent=s==='square'?'Lado (cm)':'Ancho (cm)';$('w').placeholder=s==='square'?'4':'auto';
+  $('hint').textContent={round:'Vacío: 4 cm de diámetro.',square:'Vacío: 4 cm de lado.',rect:'Con una medida alcanza: la otra sale de la proporción de la imagen. Con las dos, el corte respeta las dos y la imagen va centrada. Vacío: 4 cm de alto.',contour:'Medida de la línea de corte, con el borde incluido. Con una alcanza; con las dos, la imagen entra en esa caja sin deformarse. Vacío: 4 cm de alto.'}[s]}
+function remember(){try{const o={shape:document.querySelector('input[name=shape]:checked').value};['d','w','h','rad','bw','bc','bcol','name','margin','border','enh','tol'].forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+function restore(){try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(!o)return;const r=document.querySelector(`input[name=shape][value="${o.shape}"]`);if(r)r.checked=true;['d','w','h','rad','bw','bc','bcol','name','margin','border','enh','tol'].forEach(k=>{if(o[k]!=null)$(k).value=o[k]})}catch(e){}}
 function schedule(){clearTimeout(timer);timer=setTimeout(generate,350)}
 function li(ul,items){ul.replaceChildren(...items.map(t=>{const l=document.createElement('li');l.textContent=t;return l}))}
 function bboxOf(P){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const[x,y]of P){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}return {w:x1-x0,h:y1-y0}}
@@ -579,7 +584,7 @@ async function processItem(it,o,my){
     raster=ct.raster;poly=ct.poly;pl.cut=bb;
     if(ct.comps>1&&ct.closed)extra.push(`La imagen tiene ${ct.comps} partes sueltas: las uní con un puente de ${fmt(ct.closed)} mm para que el corte sea una sola línea cerrada.`);
     if(ct.hull)extra.push('Las partes de la imagen estaban muy separadas: el corte rodea todo el conjunto.');
-    extra.push(pl.off?'Corte a 1,5 mm por fuera del aro/marco, en blanco.':'Borde de 1 mm del mismo color de la orilla de la figura, para que no quede blanco si el corte se corre un poco.');
+    extra.push(pl.off>0?`Borde de ${fmt(pl.off,1)} mm ${pl.bc==='white'?'en blanco':pl.bc==='custom'?'de color '+pl.bcol:'del color de la orilla de la figura'} alrededor del logo; el corte va por la parte de afuera del borde.`:'Sin borde: el corte va justo por la orilla de la figura.');
   }else{
     const W=pl.cut.w,H=pl.cut.h;raster=cv(W*PPM,H*PPM);const g=ctx(raster);g.save();g.beginPath();
     if(pl.shape==='round'){g.arc(raster.width/2,raster.height/2,raster.width/2,0,7);const n=120,r=W/2/Math.cos(Math.PI/n);poly=Array.from({length:n},(_,i)=>[W/2+r*Math.cos(2*Math.PI*i/n),H/2+r*Math.sin(2*Math.PI*i/n)])}
@@ -602,7 +607,7 @@ function assign(n,qs){
 }
 // acomodo para piezas de distinto tamaño: cada sticker baja lo más que puede (perfil de alturas por columna)
 function skyline(data,qs){
-  const sh=data[0].pl.shape,inset=sh==='contour'?BLEED:0,Wpx=Math.floor((SAFE.x1-SAFE.x0-2*inset-0.2)/LR),Hpx=Math.floor((SAFE.y1-SAFE.y0-2*inset-0.2)/LR);
+  const sh=data[0].pl.shape,inset=0,Wpx=Math.floor((SAFE.x1-SAFE.x0-2*inset-0.2)/LR),Hpx=Math.floor((SAFE.y1-SAFE.y0-2*inset-0.2)/LR);
   const angs=sh==='contour'?[0,Math.PI/2,Math.PI,3*Math.PI/2]:sh==='rect'?[0,Math.PI/2]:[0];
   const kinds=data.map(d=>angs.map((t,i)=>{const v=makeVariant(d.poly,t,i);return {v,pf:profile(v,gapOf(sh))}}));
   const Hs=new Float64Array(Wpx).fill(-Infinity),placed=[];
@@ -645,7 +650,7 @@ async function generate(){
     if(same){const L=layout(data[0].pl,data[0].poly);if(my!==run)return;const who=assign(L.places.length,qs);places=who.map((k,j)=>({...L.places[j],it:data[k],k}));label=L.label;tried=L.tried}
     else{const L=skyline(data,qs);if(my!==run)return;places=L.places;label='Encastre de stickers de distinto tamaño (cada uno baja lo más que puede, girando cuando conviene)'}
     const sh0=data[0].pl.shape,need=gapOf(sh0);let spreadDone=false;
-    if(sh0==='contour'&&places.length>1){const sp=spread(places,BLEED,need);if(sp){places=sp;spreadDone=true}}
+    if(sh0==='contour'&&places.length>1){const sp=spread(places,0,need);if(sp){places=sp;spreadDone=true}}
     result={places};
     const V=verify(places);
     const pv=drawSheet(150/25.4,true,true),c=$('prev');c.width=pv.width;c.height=pv.height;c.getContext('2d').drawImage(pv,0,0);
@@ -653,14 +658,14 @@ async function generate(){
     items.forEach((it,k)=>{const el=document.querySelector(`[data-id="${it.id}"] .got`);if(el)el.textContent=`${per[k]} en la hoja`});
     const multi=items.length>1,d0=data[0],sz=d=>d.pl.shape==='round'?`${fmt(d.pl.cut.w/10,1)} cm de diámetro`:`${fmt(d.pl.cut.w/10,2)} × ${fmt(d.pl.cut.h/10,2)} cm`;
     $('count').textContent=places.length;
-    $('size').textContent=multi?(same?`stickers surtidos de ${sz(d0)}`:'stickers surtidos'):d0.pl.shape==='round'?`stickers redondos de ${sz(d0)}`:`stickers de ${sz(d0)} (ancho × alto${d0.pl.shape==='contour'?', más el borde de 1 mm':''})`;
+    $('size').textContent=multi?(same?`stickers surtidos de ${sz(d0)}`:'stickers surtidos'):d0.pl.shape==='round'?`stickers redondos de ${sz(d0)}`:`stickers de ${sz(d0)} (ancho × alto${d0.pl.shape==='contour'?', con el borde incluido':''})`;
     $('pattern').textContent='Acomodo: '+label+'.'+(tried?' Probé: '+Object.entries(tried).map(([k,v])=>`${k.toLowerCase()} ${v}`).join(' · ')+'.':'');
     const facts=[];
     if(multi)facts.push('En la hoja: '+items.map((it,k)=>`${it.name} ${per[k]}`).join(' · ')+'.');
     data.forEach((d,k)=>{const pre=multi?d.name+': ':'';if(multi&&!same)facts.push(pre+sz(d)+'.');d.facts.forEach(f=>facts.push(pre+f))});
     if(data.some(d=>d.enhanced))facts.push('Los textos chicos se mejoran con el mismo proceso; si alguno sigue borroso, la app no puede reescribirlo con otra tipografía.');
     if(spreadDone)facts.push('Los stickers quedan repartidos en toda la zona de las marcas, lo más separados posible.');
-    const sepTxt=sh0==='contour'?'entre figuras (contando su borde de 1 mm)':'entre stickers';const sepV=V.minGap-(sh0==='contour'?2*BLEED:0);
+    const sepTxt=sh0==='contour'?'entre figuras (por la línea de corte, con el borde incluido)':'entre stickers';const sepV=V.minGap;
     facts.push(`Separación mínima ${sepTxt}: ${isFinite(V.minGap)?fmt(sepV,1)+' mm':'– (un solo sticker)'}. Todo dentro de la zona de las marcas de registro.`);
     li($('facts'),facts);
     const w=[];data.forEach(d=>d.pl.warn.forEach(x=>w.push((multi?d.name+': ':'')+x)));
