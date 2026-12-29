@@ -81,7 +81,7 @@ button:disabled{opacity:.5;cursor:wait}
 <header>
 <h1>Hoja de stickers para Silhouette</h1>
 <p>Subí una imagen o varias para una hoja surtida, elegí la forma y la medida: la hoja A4 se arma sola, con la mayor cantidad de stickers y las marcas de registro Tipo&nbsp;1, lista para imprimir.</p>
-<p class="ver">Versión 29/12 · etiquetas con nombre</p></header>
+<p class="ver">Versión 29/12 · etiquetas con sala o grado</p></header>
 <main>
 <form id="form" autocomplete="off">
   <fieldset>
@@ -94,6 +94,7 @@ button:disabled{opacity:.5;cursor:wait}
   <div class="mode" id="mTpl" hidden>
     <label class="f"><span>Nombre</span><input type="text" id="tname" placeholder="Nombre Apellido" maxlength="40"></label>
     <label class="chk"><input type="checkbox" id="tup" checked> En mayúsculas</label>
+    <label class="f"><span>Dato extra para los grandes (sala, grado…)</span><input type="text" id="textra" placeholder="Sala Verde · 1ºA" maxlength="30"></label>
     <div>
       <label class="drop" id="tdrop">
         <input type="file" id="tfile" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,application/pdf,.svg,.pdf">
@@ -117,7 +118,7 @@ button:disabled{opacity:.5;cursor:wait}
       <label class="f"><span>Separación (mm)</span><input type="text" id="tgap" inputmode="decimal" placeholder="3"></label>
       <label class="f"><span>Color del texto</span><input type="color" id="ttxt" value="#24386b"></label>
     </div>
-    <p class="hint">Medidas fijas, como la plantilla: grandes de 5,2 × 2,2 cm y chicos de 5,2 × 1,2 cm. Los chicos completan el resto de la hoja. Cada sticker lleva 1 mm de color de más por fuera del corte, como margen.</p>
+    <p class="hint">Medidas fijas, como la plantilla: grandes de 5,2 × 2,8 cm (nombre, apellido y el dato extra) y chicos de 5,2 × 1,2 cm (solo nombre y apellido). Los chicos completan el resto de la hoja. Cada sticker lleva 1 mm de color de más por fuera del corte, como margen.</p>
   </div>
   <div class="mode" id="mImg">
   <label class="drop" id="drop">
@@ -624,7 +625,7 @@ async function save(which){
 }
 
 /* ---------- etiquetas con nombre (plantilla fija) ---------- */
-const TW=52,TH={big:22,small:12},TB={big:2.54,small:2.03},TR={big:3.6,small:2.8},TBLEED=1;
+const TW=52,TH={big:28,small:12},TB={big:2.54,small:2.03},TR={big:3.6,small:2.8},TBLEED=1;
 const PASTEL=['#f7b9c4','#ffd3a8','#fbe79a','#bfe3c0','#b5dcef','#d3c4ee'];
 const TSWATCH=['#f7b9c4','#ffd3a8','#fbe79a','#bfe3c0','#b5dcef','#d3c4ee','#f49ab0','#9fd8cb','#ffffff','#d9d9d9','#24386b','#000000'];
 const T={imgs:[],pastel:PASTEL.slice(),fromImg:[],one:'#f7b9c4',ready:null,samples:null,colKey:''};
@@ -696,14 +697,17 @@ function paintTpl(g,s,R,cuts){
     g.save();g.scale(s,s);
     g.fillStyle=L.color;rr(g,L.x-TBLEED,L.y-TBLEED,TW+2*TBLEED,h+2*TBLEED,rad+TBLEED);g.fill();
     g.fillStyle='#fff';rr(g,L.x+b,L.y+b,TW-2*b,h-2*b,Math.max(0.6,rad-b));g.fill();
-    const ti=b+0.68,ts=h-2*ti;g.fillStyle=tint(L.color,0.45);rr(g,L.x+ti,L.y+ti,ts,ts,big?1.4:0.8);g.fill();
-    const im=L.img;if(im){const box=ts*0.9,k=Math.min(box/im.width,box/im.height),w=im.width*k,hh=im.height*k;g.imageSmoothingQuality='high';g.drawImage(im,L.x+ti+(ts-w)/2,L.y+ti+(ts-hh)/2,w,hh)}
+    const ti=b+0.68,th=h-2*ti,ts=big?15.56:th;g.fillStyle=tint(L.color,0.45);rr(g,L.x+ti,L.y+ti,ts,th,big?1.4:0.8);g.fill();
+    const im=L.img;if(im){const box=ts*0.9,k=Math.min(box/im.width,box/im.height),w=im.width*k,hh=im.height*k;g.imageSmoothingQuality='high';g.drawImage(im,L.x+ti+(ts-w)/2,L.y+ti+(th-hh)/2,w,hh)}
     g.restore();
     // texto en píxeles (evita tamaños de letra fraccionarios bajo escala)
     const tx0=(L.x+ti+ts+(big?2:1.9))*s,tx1=(L.x+TW-b-(big?1.6:1.7))*s,tw=tx1-tx0,lines=R.lines[L.k];
     let f=(big?(lines.length>1?5.1:6.2):3.65)*s;g.font=`600 ${f}px ${TFONT}`;const wm=Math.max(...lines.map(t=>g.measureText(t).width));if(wm>tw){f*=tw/wm;g.font=`600 ${f}px ${TFONT}`}
-    const capM=g.measureText('H').actualBoundingBoxAscent,cap=capM>0?capM:f*0.7,lh=cap*2.09,bh=cap+(lines.length-1)*lh,top=(L.y+h/2)*s-bh/2;
-    g.fillStyle=R.txt;g.textAlign='center';g.textBaseline='alphabetic';lines.forEach((t,i)=>g.fillText(t,(tx0+tx1)/2,top+cap+i*lh));
+    const capM=g.measureText('H').actualBoundingBoxAscent,cap=capM>0?capM:f*0.7,lh=cap*2.09,ex=big&&R.extra?R.extra:'';
+    let fe=Math.min(f,4.2*s);if(ex){g.font=`500 ${fe}px ${TFONT}`;const we=g.measureText(ex).width;if(we>tw)fe*=tw/we}
+    const n=lines.length+(ex?1:0),bh=cap+(n-1)*lh,top=(L.y+h/2)*s-bh/2;
+    g.fillStyle=R.txt;g.textAlign='center';g.textBaseline='alphabetic';g.font=`600 ${f}px ${TFONT}`;lines.forEach((t,i)=>g.fillText(t,(tx0+tx1)/2,top+cap+i*lh));
+    if(ex){g.font=`500 ${fe}px ${TFONT}`;g.fillText(ex,(tx0+tx1)/2,top+cap+lines.length*lh)}
     L.fs=f/s;
   }
   if(cuts){g.save();g.scale(s,s);g.strokeStyle='#e00000';g.lineWidth=0.25;for(const L of R.labels){rr(g,L.x,L.y,TW,TH[L.k],TR[L.k]);g.stroke()}g.restore()}
@@ -713,12 +717,12 @@ async function generateTpl(){
   try{
     const imgs=tplImgs(),cols=tplColors(),Lo=tplLayout(),sh=n=>3%n===0?1:3;
     Lo.labels.forEach(L=>{L.color=cols[(L.row*sh(cols.length)+L.col)%cols.length];L.img=imgs[(L.row*sh(imgs.length)+L.col)%imgs.length]});
-    result={tpl:true,labels:Lo.labels,lines:{big:tplLines('big'),small:tplLines('small')},txt:$('ttxt').value};
+    result={tpl:true,labels:Lo.labels,lines:{big:tplLines('big'),small:tplLines('small')},extra:$('textra').value.trim().replace(/\s+/g,' '),txt:$('ttxt').value};
     const pv=drawSheet(150/25.4,true,true),c=$('prev');c.width=pv.width;c.height=pv.height;c.getContext('2d').drawImage(pv,0,0);
     const nB=Lo.nb*3,nS=Lo.ns*3,n=nB+nS;
     $('count').textContent=n;$('size').textContent='etiquetas con nombre';
     $('pattern').textContent=`Plantilla: ${Lo.nb} ${Lo.nb===1?'fila grande':'filas grandes'} y ${Lo.ns} ${Lo.ns===1?'fila chica':'filas chicas'}, de a 3 por fila.`;
-    const facts=[];if(nB)facts.push(`${nB} grandes de 5,2 × 2,2 cm.`);if(nS)facts.push(`${nS} chicas de 5,2 × 1,2 cm.`);
+    const facts=[];if(nB)facts.push(`${nB} grandes de 5,2 × 2,8 cm, con nombre, apellido${$('textra').value.trim()?' y el dato extra':''}.`);if(nS)facts.push(`${nS} chicas de 5,2 × 1,2 cm, solo con nombre y apellido.`);
     facts.push(`Separación entre cortes: ${fmt(Lo.G,1)} mm entre filas y ${fmt(Lo.gx,1)} mm entre columnas.`);
     facts.push('Cada sticker lleva 1 mm de color de más por fuera del corte, para que no quede blanco si el corte se corre un poco.');
     facts.push('Todo dentro de la zona de las marcas de registro.');li($('facts'),facts);
@@ -753,8 +757,8 @@ function tplFields(){const m=$('tcm').value;$('tone').hidden=m!=='one';$('tcols'
 }
 function tplPicking(on){$('tpick').setAttribute('aria-pressed',on);$('prev').parentNode.classList.toggle('picking',on);if(on){status('Tocá un punto de la vista previa para copiar su color.');$('prev').scrollIntoView({behavior:'smooth',block:'center'})}}
 function tplSetOne(hx){T.one=hx;$('tcol').value=hx;$('tcm').value='one';tplFields();schedule()}
-function tplSave(){return {name:$('tname').value,up:$('tup').checked,cm:$('tcm').value,pastel:T.pastel,one:T.one,rows:$('trows').value,gap:$('tgap').value,txt:$('ttxt').value}}
-function tplLoad(o){if(o.name!=null)$('tname').value=o.name;if(o.up!=null)$('tup').checked=o.up;if(o.cm)$('tcm').value=o.cm;if(Array.isArray(o.pastel)&&o.pastel.length)T.pastel=o.pastel.slice(0,6);if(o.one){T.one=o.one;$('tcol').value=o.one}if(o.rows!=null)$('trows').value=o.rows;if(o.gap!=null)$('tgap').value=o.gap;if(o.txt)$('ttxt').value=o.txt}
+function tplSave(){return {name:$('tname').value,extra:$('textra').value,up:$('tup').checked,cm:$('tcm').value,pastel:T.pastel,one:T.one,rows:$('trows').value,gap:$('tgap').value,txt:$('ttxt').value}}
+function tplLoad(o){if(o.name!=null)$('tname').value=o.name;if(o.extra!=null)$('textra').value=o.extra;if(o.up!=null)$('tup').checked=o.up;if(o.cm)$('tcm').value=o.cm;if(Array.isArray(o.pastel)&&o.pastel.length)T.pastel=o.pastel.slice(0,6);if(o.one){T.one=o.one;$('tcol').value=o.one}if(o.rows!=null)$('trows').value=o.rows;if(o.gap!=null)$('tgap').value=o.gap;if(o.txt)$('ttxt').value=o.txt}
 function tplInit(){
   $('tsw').replaceChildren(...TSWATCH.map(c=>{const b=document.createElement('button');b.type='button';b.dataset.c=c;b.style.setProperty('--c',c);b.setAttribute('aria-label','Color '+c);return b}));
   $('tsw').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tplSetOne(b.dataset.c)});
